@@ -526,6 +526,56 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
 .st-mark { font-weight: 700; } .st-mark.pos { color: var(--pos); } .st-mark.neg, .st-err { color: var(--neg); } .st-err { display: block; font-size: var(--fs-xs); }
 .selftest .topbar, .selftest .side { display: none; }
 
+/* ---------- 19. Views, plan, settings, phone editing ---------- */
+.tabbar { display: none; }
+.view h1:focus { outline: none; }
+.tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; border-radius: var(--r-md); color: var(--tx-3); font-size: 12px; font-weight: 600; text-decoration: none; }
+.tabbar a .ic { width: 22px; height: 22px; }
+.tabbar a.active { color: var(--accent-1); background: rgba(212, 175, 103, .12); }
+.plan-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s4); align-items: start; }
+.plan-layout #entry { margin-top: 0; }
+.live { position: sticky; top: var(--s6); z-index: 5; padding: var(--s5); border-radius: var(--r-lg); background: var(--surface-hero); border: 1px solid rgba(229, 202, 133, .26); color: #F5F4ED; box-shadow: inset 0 1px 0 rgba(242, 223, 167, .16), var(--shadow-2); }
+.live-k { font-size: var(--fs-sm); font-weight: 600; color: #E5CA85; }
+.live-v { margin-top: var(--s1); font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #E5CA85; background: var(--g-gold-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.live-v .md { font-size: .55em; }
+.live-k.neg { color: #F2A1A1; } .live-v.neg { background: none; -webkit-text-fill-color: #F2A1A1; color: #F2A1A1; }
+.live-bar { margin: var(--s4) 0 var(--s3); }
+.live-rows div { display: flex; justify-content: space-between; gap: var(--s3); padding: 8px 0; border-top: 1px solid rgba(159, 212, 179, .12); font-size: var(--fs-sm); }
+.live-rows dt { color: #C9D6CD; } .live-rows dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.live-note { margin-top: var(--s2); font-size: 12.5px; color: #F2A1A1; }
+.live-foot { margin-top: var(--s2); font-size: 12px; color: #9FB4A6; }
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.set { display: flex; flex-direction: column; gap: var(--s4); }
+.set-h { flex: 1; } .set.wide { grid-column: 1 / -1; }
+.set-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.set > .btn, .set > .seg, .set > select { align-self: flex-start; } .set > select { max-width: 240px; }
+.danger-zone { border-color: rgba(228, 124, 124, .35); background: linear-gradient(90deg, rgba(228, 124, 124, .07), rgba(228, 124, 124, 0) 60%), var(--surface-1-fill); }
+.danger-zone h2 { color: var(--neg); }
+.seg { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface-sunken); }
+.seg button { min-height: 36px; padding: 0 var(--s5); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--tx-2); font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--g-gold-button); color: var(--tx-on-gold); }
+.crow { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 62px; padding: var(--s3) var(--s2); border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--tx); text-align: left; cursor: pointer; }
+.crow:hover, .crow:active { background: var(--surface-hover); }
+.crow-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.crow-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crow-sub { font-size: var(--fs-xs); color: var(--tx-3); }
+.crow.has-err .crow-sub { color: #EC9B9B; }
+.crow-v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.crow-v small { display: block; font-size: 12px; font-weight: 500; color: var(--tx-3); }
+@media (max-width: 1100px) {
+  .plan-layout { grid-template-columns: 1fr; }
+  .live { order: -1; padding: var(--s3) var(--s4); }
+  .live-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+  .live-v { font-size: 24px; margin: 0; }
+  .live-bar { margin: var(--s2) 0 0; }
+  .live-rows, .live-foot { display: none; }
+}
+@media (max-width: 820px) { .settings { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  dialog.sheet { margin: auto 0 0; width: 100%; max-width: none; max-height: 92vh; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px)); }
+  .set > select, .set > .btn { align-self: stretch; max-width: none; }
+}
+
 /* ---------- 18. Responsive ---------- */
 @media (max-width: 1280px) {
   .grid-2 { grid-template-columns: 1fr; }
@@ -538,23 +588,16 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
   .main { padding: var(--s7) var(--s6) var(--s9); }
 }
 @media (max-width: 1000px) {
-  .topbar {
-    display: flex; align-items: center; gap: var(--s2); position: fixed; top: 0; left: 0; right: 0; z-index: 40;
-    height: calc(60px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) var(--s3) 0;
-    background: rgba(10, 25, 18, .94); border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px -16px rgba(0, 0, 0, .8);
-  }
-  :root[data-theme="light"] .topbar { background: rgba(231, 228, 216, .96); }
+  .side { display: none; }
+  .topbar { display: flex; align-items: center; gap: var(--s3); position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: calc(60px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) var(--s4) 0; background: rgba(10, 25, 18, .95); border-bottom: 1px solid var(--line); }
+  .tabbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 6px var(--s3) calc(6px + env(safe-area-inset-bottom, 0px)); background: rgba(10, 25, 18, .97); border-top: 1px solid var(--line); }
+  :root[data-theme="light"] .topbar, :root[data-theme="light"] .tabbar { background: rgba(231, 228, 216, .97); }
+  .topbar .logo { width: 32px; height: 32px; }
   .tb-title { flex: 1; min-width: 0; font-weight: 700; font-size: 16px; letter-spacing: var(--track-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar .status { flex: 0 1 auto; min-width: 0; max-width: 52%; min-height: var(--h-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .side { width: min(320px, 88vw); transform: translateX(-100%); transition: transform var(--t-slow) var(--ease); padding-top: calc(var(--s5) + env(safe-area-inset-top, 0px)); padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px)); box-shadow: var(--shadow-pop); }
-  body.nav-open .side { transform: none; }
-  body.nav-open { overflow: hidden; }
-  .close-nav { display: grid; }
-  .scrim { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(3, 8, 6, .65); opacity: 0; pointer-events: none; transition: opacity var(--t-slow) var(--ease); }
-  body.nav-open .scrim { opacity: 1; pointer-events: auto; }
-  .main { margin-left: 0; padding: calc(60px + env(safe-area-inset-top, 0px) + var(--s6)) var(--s5) calc(var(--s9) + env(safe-area-inset-bottom, 0px)); }
-  .side-foot .status { display: none; }
-  .nav a, .navbtn { min-height: var(--h-lg); }
+  .main { margin-left: 0; padding: calc(60px + env(safe-area-inset-top, 0px) + var(--s6)) var(--s5) calc(96px + env(safe-area-inset-bottom, 0px)); }
+  #toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .live { top: calc(68px + env(safe-area-inset-top, 0px)); }
   html { scroll-padding-top: 76px; }
 }
 @media (max-width: 720px) {
@@ -599,47 +642,15 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
 </style>
 </head>
 <body>
-<div class="topbar">
-  <button class="icon-btn" id="openNav" type="button" aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <span class="tb-title">My monthly picture</span>
-  <button class="js-status status" type="button">Saves as you type</button>
-</div>
-<div class="scrim" id="scrim"></div>
-
-<aside class="side" id="side" aria-label="Navigation and tools">
-  <div class="brand">
-    <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgGold" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#92702F"/><stop offset=".5" stop-color="#D4AF67"/><stop offset="1" stop-color="#F2DFA7"/></linearGradient><linearGradient id="lgEm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27875A"/><stop offset="1" stop-color="#65D6A0"/></linearGradient></defs><rect x="3.5" y="12" width="4" height="8.5" rx="1" fill="url(#lgEm)" opacity=".75"/><rect x="10" y="8" width="4" height="12.5" rx="1" fill="url(#lgEm)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="url(#lgGold)"/></svg></span>
+<aside class="side" id="side" aria-label="Main">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgGold" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#92702F"/><stop offset=".5" stop-color="#D4AF67"/><stop offset="1" stop-color="#F2DFA7"/></linearGradient><linearGradient id="lgEm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27875A"/><stop offset="1" stop-color="#65D6A0"/></linearGradient></defs><rect x="3.5" y="12" width="4" height="8.5" rx="1" fill="url(#lgEm)" opacity=".75"/><rect x="10" y="8" width="4" height="12.5" rx="1" fill="url(#lgEm)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="url(#lgGold)"/></svg></span>
     <span class="brand-name">My monthly picture<small>Personal finance plan</small></span>
-    <button class="icon-btn close-nav" id="closeNav" type="button" aria-label="Close menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
-  <nav class="nav" aria-label="Sections">
-    <a href="#overview" data-nav="overview" class="active"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview</a>
-    <p class="grp">Your numbers</p>
-    <a href="#sec-income" data-nav="sec-income"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></svg>Money in</a>
-    <a href="#sec-expenses" data-nav="sec-expenses"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>Bills and expenses</a>
-    <a href="#sec-subs" data-nav="sec-subs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>Subscriptions</a>
-  </nav>
-  <div class="side-foot">
-    <button class="js-status status" id="status" type="button">Saves as you type</button>
-    <p class="grp">Sync and backup</p>
-    <button class="navbtn" id="openSync" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M16 16h5v5"/></svg>Sync between devices</button>
-    <button class="navbtn" id="exportJson" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Download a backup</button>
-    <button class="navbtn" id="importJson" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>Restore a backup</button>
-    <button class="navbtn" id="openRecovery" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Earlier versions</button>
-    <button class="navbtn" id="exportCsv" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Export as CSV</button>
-    <p class="grp">Data</p>
-    <button class="navbtn" id="loadSample" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Load sample data</button>
-    <button class="navbtn danger" id="clearAll" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Clear everything</button>
-    <div class="prefs">
-      <select class="sel" id="currency" aria-label="Currency">
-        <option value="GBP">£ GBP</option>
-        <option value="EUR">€ EUR</option>
-        <option value="USD">$ USD</option>
-      </select>
-      <button class="navbtn" id="themeBtn" type="button">Light mode</button>
-    </div>
-  </div>
+  <nav class="nav" aria-label="Sections"><a href="#overview" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></a><a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>Plan</span></a><a href="#settings" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></a></nav>
+  <div class="side-foot"><button class="js-status status" id="status" type="button">Saves as you type</button></div>
 </aside>
+<header class="topbar"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgGold2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#92702F"/><stop offset=".5" stop-color="#D4AF67"/><stop offset="1" stop-color="#F2DFA7"/></linearGradient><linearGradient id="lgEm2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27875A"/><stop offset="1" stop-color="#65D6A0"/></linearGradient></defs><rect x="3.5" y="12" width="4" height="8.5" rx="1" fill="url(#lgEm2)" opacity=".75"/><rect x="10" y="8" width="4" height="12.5" rx="1" fill="url(#lgEm2)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="url(#lgGold2)"/></svg></span><span class="tb-title">My monthly picture</span><button class="js-status status" type="button">Saves as you type</button></header>
+<nav class="tabbar" aria-label="Sections"><a href="#overview" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></a><a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>Plan</span></a><a href="#settings" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></a></nav>
 
 <main class="main">
 <div class="wrap">
@@ -648,28 +659,16 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
     <button class="btn primary" id="bannerClear" type="button">Clear and start fresh</button>
     <button class="btn" id="bannerKeep" type="button">Keep and edit these</button>
   </div>
-  <div class="notice" id="readOnlyBanner" hidden>
-    <p id="readOnlyText"></p>
-    <button class="btn primary" id="readOnlyAction" type="button">Recover my numbers</button>
-  </div>
-  <div class="notice" id="legacyBanner" hidden>
-    <p id="legacyText"></p>
-    <button class="btn primary" id="legacyReview" type="button">Review changes</button>
-  </div>
-  <div class="notice" id="storageWarn" hidden>
-    <p>This browser isn’t letting the page save. Anything you type will be lost when you close it, so download a backup from the menu before you leave.</p>
-  </div>
+  <div class="notice" id="readOnlyBanner" hidden><p id="readOnlyText"></p><button class="btn primary" id="readOnlyAction" type="button">Recover my numbers</button></div>
+  <div class="notice" id="legacyBanner" hidden><p id="legacyText"></p><button class="btn primary" id="legacyReview" type="button">Review changes</button></div>
+  <div class="notice" id="storageWarn" hidden><p>This browser isn’t letting the page save. Anything you type will be lost when you close it, so download a backup from Settings before you leave.</p></div>
 
-  <section id="overview" aria-label="Overview">
+  <section class="view" id="view-overview" aria-labelledby="h-overview">
     <div class="page-h">
-      <div>
-        <h1>Overview</h1>
-        <p class="lede" id="heroLine"></p>
-        <p class="issues" id="issuesNote" hidden></p>
-      </div>
-      <button class="btn primary" id="jumpEntry" type="button">Edit my numbers</button>
+      <div><h1 id="h-overview" tabindex="-1">Overview</h1><p class="issues" id="issuesNote" hidden></p></div>
+      <button class="btn primary" id="jumpEntry" type="button">Edit my plan</button>
     </div>
-
+    <div class="notice" id="backupNudge" hidden><p id="backupNudgeText"></p><button class="btn" id="nudgeBackup" type="button">Download a backup</button></div>
     <div class="summary" id="kpis"></div>
 
     <div class="grid-2">
@@ -698,7 +697,10 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
     </div>
   </section>
 
-  <div id="entry">
+  <section class="view" id="view-plan" aria-labelledby="h-plan" hidden>
+    <div class="page-h"><div><h1 id="h-plan" tabindex="-1">Plan</h1><p class="lede">Your income and regular commitments. Changes save as you type.</p></div></div>
+    <div class="plan-layout">
+      <div id="entry">
     <section class="card" id="sec-income">
       <div class="card-h">
         <div>
@@ -738,11 +740,26 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
       <button class="btn add" type="button" data-add="subs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add subscription</button>
     </section>
   </div>
+      <aside class="live" id="live" aria-label="Live summary"></aside>
+    </div>
+  </section>
 
-  <footer>
-    <p>Everything stays in this browser on this device unless you turn on sync. Nothing else is sent anywhere.</p>
-    <p id="backupNote"></p>
-  </footer>
+  <section class="view" id="view-settings" aria-labelledby="h-settings" hidden>
+    <div class="page-h"><div><h1 id="h-settings" tabindex="-1">Settings</h1></div></div>
+    <div class="settings">
+      <section class="card set"><div class="set-h"><h2>Sync between devices</h2><p class="cap" id="setSyncState"></p></div><button class="btn primary" id="setSyncBtn" type="button">Set up sync</button></section>
+      <section class="card set"><div class="set-h"><h2>Backup and recovery</h2><p class="cap" id="backupNote"></p></div>
+        <div class="set-actions"><button class="btn" id="exportJson" type="button">Download a backup</button><button class="btn" id="importJson" type="button">Restore a backup</button><button class="btn" id="openRecovery" type="button">Earlier versions</button><button class="btn" id="exportCsv" type="button">Export as CSV</button></div></section>
+      <section class="card set"><div class="set-h"><h2>Appearance</h2><p class="cap">Dark forest is the main theme. Light is available for bright rooms.</p></div>
+        <div class="seg" role="group" aria-label="Theme"><button type="button" id="themeDark" aria-pressed="true">Dark</button><button type="button" id="themeLight" aria-pressed="false">Light</button></div></section>
+      <section class="card set"><div class="set-h"><h2>Currency symbol</h2><p class="cap">Changes the symbol shown next to amounts. It doesn’t convert any values.</p></div>
+        <select class="sel" id="currency" aria-label="Currency symbol"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></section>
+      <section class="card set wide"><div class="set-h"><h2>Privacy</h2><p class="cap">Your numbers are stored in this browser. Sync, if you turn it on, only ever sends encrypted data to your private GitHub repository. Nothing else leaves the device.</p></div>
+        <a class="btn ghost" href="#selftest" target="_blank" rel="noopener">Run the self-test</a></section>
+      <section class="card set wide danger-zone"><div class="set-h"><h2>Danger zone</h2><p class="cap">These replace your numbers. A copy is always kept under Earlier versions first, and you can undo straight afterwards.</p></div>
+        <div class="set-actions"><button class="btn danger" id="loadSample" type="button">Load sample data</button><button class="btn danger" id="clearAll" type="button">Clear everything</button></div></section>
+    </div>
+  </section>
 </div>
 </main>
 
@@ -845,6 +862,19 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
   <p class="dlg-hint" style="margin-top:16px">If sync is set up, your cloud copy is unaffected. Starting empty and syncing will offer it back to you.</p>
 </dialog>
 
+<dialog id="editDlg" class="sheet" aria-labelledby="edTitle">
+  <h2 id="edTitle">Edit</h2>
+  <label class="fld"><span>Name</span><input id="edName" type="text" maxlength="80" autocomplete="off"></label>
+  <div class="fld"><label for="edAmt"><span>Amount</span></label><div class="money"><span class="sym" id="edSym">£</span><input id="edAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="edErr"></div><p class="row-err" id="edErr" role="status" hidden></p></div>
+  <label class="fld"><span>How often</span><select id="edFreq"></select></label>
+  <label class="fld" id="edCatWrap"><span>Group</span><select id="edCat"></select></label>
+  <p class="dlg-hint" id="edMon"></p>
+  <div class="dlg-actions"><button class="btn primary" id="edDone" type="button">Done</button><button class="btn danger" id="edDel" type="button">Remove</button></div>
+</dialog>
+<dialog id="confirmDlg" aria-labelledby="cdTitle">
+  <h2 id="cdTitle"></h2><p class="dlg-lead" id="cdBody"></p>
+  <div class="dlg-actions"><button class="btn danger" id="cdOk" type="button">Confirm</button><button class="btn" id="cdCancel" type="button">Cancel</button></div>
+</dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileInput" accept="application/json,.json" hidden>
@@ -1484,6 +1514,7 @@ var MP = (function () {
       c.title = full + (syncOn() ? '. Open sync settings.' : '. Set up sync between devices.');
       c.setAttribute('aria-label', c.title);
     });
+    if (state) renderSettings();
   }
 
   /* ---------- toast ---------- */
@@ -1510,8 +1541,8 @@ var MP = (function () {
 
   /* Chart palette: [deep, light] pairs used for gradients. Gold is reserved for unallocated money. */
   var CAT = {
-    Housing: ['#2E8B74', '#58BFA4'], Bills: ['#5F9478', '#9FD4B3'], Transport: ['#2E7891', '#5AAAC4'], Insurance: ['#7F8A4E', '#AEB878'],
-    Debt: ['#A85A55', '#E47C7C'], Savings: ['#27875A', '#65D6A0'], Other: ['#5E6E66', '#8FA096'], Subscriptions: ['#4F6F7E', '#87AAB8']
+    Housing: ['#3E6FA8', '#7AA6D6'], Bills: ['#5F9478', '#9FD4B3'], Transport: ['#2C8A84', '#5EC0B6'], Insurance: ['#7F8A4E', '#AEB878'],
+    Debt: ['#A85A55', '#E47C7C'], Savings: ['#27875A', '#65D6A0'], Other: ['#5E6E66', '#8FA096'], Subscriptions: ['#6E6596', '#A39BC8']
   };
   var SPEND = ['#4E8A6A', '#8CC5A3'];
   function grad(pair, dir) { return 'linear-gradient(' + (dir || '90deg') + ', ' + pair[0] + ', ' + pair[1] + ')'; }
@@ -1529,16 +1560,18 @@ var MP = (function () {
     return segs;
   }
   function renderLede(t) {
-    var el = $('#heroLine');
-    if (!(t.inc > 0 || t.out > 0)) { el.textContent = 'Add your pay and your bills below to see where your month goes.'; }
-    else {
-      el.innerHTML = 'On average <span class="n">' + fmt(t.inc) + '</span> comes in each month. <span class="n">' + fmt(t.spend) +
-        '</span> is committed to spending and <span class="n">' + fmt(t.savings) + '</span> to savings, ' +
-        (t.left >= 0 ? 'leaving <span class="n pos">' + fmt(t.left) + '</span> unallocated.' : 'which is <span class="n neg">' + fmt(-t.left) + '</span> more than comes in.');
-    }
     var issues = $('#issuesNote');
     issues.hidden = !t.issues;
     issues.textContent = t.issues === 1 ? '1 amount needs fixing and isn’t counted yet.' : t.issues + ' amounts need fixing and aren’t counted yet.';
+  }
+  function renderLive(t) {
+    var over = t.left < 0, base = Math.max(t.inc, t.out), segs = [[t.spend, grad(SPEND, '180deg')], [t.savings, grad(CAT.Savings, '180deg')]];
+    if (t.left > 0) segs.push([t.left, 'var(--g-gold-v)']);
+    var bar = base > 0 ? segs.filter(function (s) { return s[0] > 0; }).map(function (s) { return '<i style="flex:' + (s[0] / base * 1000).toFixed(2) + ' 1 0;background:' + s[1] + '"></i>'; }).join('') : '<i class="empty"></i>';
+    $('#live').innerHTML = '<div class="live-top"><div class="live-k' + (over ? ' neg' : '') + '">' + (over ? 'Overcommitted' : 'Unallocated') + ' each month</div><div class="live-v' + (over ? ' neg' : '') + '">' + moneyHTML(Math.abs(t.left)) + '</div></div>' +
+      '<div class="split live-bar" aria-hidden="true">' + bar + '</div><dl class="live-rows"><div><dt>Income</dt><dd>' + esc(fmt(t.inc)) + '</dd></div><div><dt>Spending commitments</dt><dd>−' + esc(fmt(t.spend)) +
+      '</dd></div><div><dt>Planned savings</dt><dd>−' + esc(fmt(t.savings)) + '</dd></div></dl>' +
+      (t.issues ? '<p class="live-note">' + t.issues + (t.issues === 1 ? ' amount isn’t' : ' amounts aren’t') + ' counted until fixed.</p>' : '') + '<p class="live-foot">Monthly averages. Changes save as you type.</p>';
   }
   function pctOf(v, base) { return base > 0 ? Math.min(100, v / base * 100) : 0; }
   function renderKpis(t) {
@@ -1687,7 +1720,7 @@ var MP = (function () {
   }
   function renderOutputs() {
     var t = MP.totals(state);
-    renderLede(t); renderKpis(t); renderAlloc(t); renderCosts(); renderSubs(t); renderProjection(t); renderPanelTotals(t);
+    renderLede(t); renderKpis(t); renderAlloc(t); renderCosts(); renderSubs(t); renderProjection(t); renderPanelTotals(t); renderLive(t);
   }
 
   function renderBanners() {
@@ -1704,16 +1737,19 @@ var MP = (function () {
     document.body.classList.toggle('is-readonly', readOnly);
   }
   function renderFooter() {
-    var n = $('#backupNote');
-    var has = !state.sample && !MP.isPristine(state);
-    if (state.lastBackup) {
-      var days = (Date.now() - new Date(state.lastBackup).getTime()) / 864e5;
-      n.innerHTML = 'Last backup: ' + esc(new Date(state.lastBackup).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) +
-        (days > 30 && has ? ' <span class="stale">(over a month ago, worth downloading a fresh one)</span>' : '') + '.';
-    } else {
-      n.innerHTML = has ? '<span class="stale">You haven’t downloaded a backup yet.</span> Use “Download a backup” now and then, in case your browser data is cleared.'
-        : 'Use “Download a backup” now and then to keep a copy, in case your browser data is cleared.';
-    }
+    var has = !state.sample && !MP.isPristine(state), days = state.lastBackup ? (Date.now() - new Date(state.lastBackup).getTime()) / 864e5 : null;
+    $('#backupNote').textContent = (state.lastBackup ? 'Last backup: ' + new Date(state.lastBackup).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '.' : 'No backup downloaded yet.') +
+      ' Backups are checked before they download, and earlier versions are kept on this device automatically.';
+    $('#backupNudge').hidden = !(has && (days === null || days > 30)) || readOnly;
+    $('#backupNudgeText').textContent = days === null ? 'You haven’t downloaded a backup yet. Keep one somewhere private in case this browser’s data is cleared.' : 'Your last backup is over a month old. A fresh one takes a second.';
+  }
+  function renderSettings() {
+    var on = syncOn(), dark = document.documentElement.dataset.theme !== 'light';
+    $('#setSyncState').textContent = on ? 'Connected to ' + cfg.repo + '. ' + (cfg.pass ? 'The passphrase is remembered on this device.' : 'You’ll be asked for the passphrase once per session.')
+      : 'Not set up. Sync keeps your phone and computer in step, with everything encrypted before it leaves the device.';
+    $('#setSyncBtn').textContent = on ? 'Manage sync' : 'Set up sync';
+    $('#themeDark').setAttribute('aria-pressed', String(dark)); $('#themeLight').setAttribute('aria-pressed', String(!dark));
+    if (state) $('#currency').value = cur();
   }
 
   /* ---------- rendering: editable rows ---------- */
@@ -1810,7 +1846,7 @@ var MP = (function () {
       p.textContent = 'Nothing here yet. Use the button below to add the first one.';
       host.appendChild(p);
     }
-    state[kind].forEach(function (it) { host.appendChild(makeRow(kind, it)); });
+    state[kind].forEach(function (it) { host.appendChild(isCompact() ? makeCompactRow(kind, it) : makeRow(kind, it)); });
   }
   function renderPanels() { MP.KINDS.forEach(renderList); }
   function addItem(kind) {
@@ -1819,12 +1855,12 @@ var MP = (function () {
     if (kind !== 'expenses') delete it.cat;
     state[kind].push(it);
     renderList(kind); save(); renderOutputs(); renderFooter();
+    if (isCompact()) { openEditor(kind, it, true); return; }
     var names = $('#list-' + kind).querySelectorAll('.f-name');
     if (names.length) names[names.length - 1].focus();
   }
   function renderAll() {
-    $('#currency').value = cur();
-    renderPanels(); renderOutputs(); renderBanners(); renderFooter();
+    renderPanels(); renderOutputs(); renderBanners(); renderFooter(); renderSettings();
     Array.prototype.forEach.call(document.querySelectorAll('[data-add], #clearAll, #loadSample, #importJson'), function (b) { b.disabled = readOnly; });
   }
 
@@ -2147,17 +2183,80 @@ var MP = (function () {
   }
 
   /* ---------- wiring ---------- */
-  function openDrawer() { document.body.classList.add('nav-open'); $('#side').removeAttribute('inert'); }
-  function closeDrawer() { document.body.classList.remove('nav-open'); syncDrawerInert(); }
-  var mq = window.matchMedia ? window.matchMedia('(max-width: 960px)') : null;
-  function syncDrawerInert() {
-    var hidden = mq && mq.matches && !document.body.classList.contains('nav-open');
-    if (hidden) $('#side').setAttribute('inert', ''); else $('#side').removeAttribute('inert');
+  /* ---------- views ---------- */
+  var VIEWS = ['overview', 'plan', 'settings'];
+  function showView(v, focus) {
+    if (VIEWS.indexOf(v) < 0) v = 'overview';
+    VIEWS.forEach(function (x) { $('#view-' + x).hidden = x !== v; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (a) {
+      var on = a.getAttribute('data-view') === v;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (v === 'overview') renderProjection(MP.totals(state));
+    window.scrollTo(0, 0);
+    if (focus) { var h = $('#view-' + v + ' h1'); if (h) h.focus({ preventScroll: true }); }
   }
-  function syncThemeBtn() {
-    var dark = document.documentElement.dataset.theme !== 'light';
-    $('#themeBtn').innerHTML = (dark ? ICON_SUN : ICON_MOON) + '<span>' + (dark ? 'Light mode' : 'Dark mode') + '</span>';
+  function go(v) { if (location.hash !== '#' + v) location.hash = v; else showView(v, true); }
+  function setTheme(t) { document.documentElement.dataset.theme = t; lsSet(K.theme, t); renderSettings(); renderOutputs(); }
+
+  /* ---------- styled confirmation ---------- */
+  function confirmBox(o) {
+    var d = $('#confirmDlg'), ok = $('#cdOk');
+    $('#cdTitle').textContent = o.title; $('#cdBody').textContent = o.body; ok.textContent = o.ok; ok.className = 'btn ' + (o.danger ? 'danger' : 'primary');
+    return new Promise(function (resolve) {
+      function done(v) { d.oncancel = null; if (d.open) d.close(); resolve(v); }
+      ok.onclick = function () { done(true); }; $('#cdCancel').onclick = function () { done(false); };
+      d.oncancel = function (e) { e.preventDefault(); done(false); };
+      d.showModal(); $('#cdCancel').focus();
+    });
   }
+
+  /* ---------- phone editing: compact rows and an edit sheet ---------- */
+  var compactMq = window.matchMedia ? window.matchMedia('(max-width: 720px)') : null;
+  function isCompact() { return !!(compactMq && compactMq.matches); }
+  var editing = null, NOUN = { income: 'income', expenses: 'expense', subs: 'subscription' };
+  function makeCompactRow(kind, item) {
+    var b = document.createElement('button'), l = MP.line(item), p = MP.parseAmount(item.amount);
+    b.type = 'button'; b.className = 'crow' + (l.issue ? ' has-err' : '');
+    var amt = p.state === 'ok' ? fmt(p.pence) : (p.state === 'invalid' ? String(item.amount) : 'No amount');
+    var sub = l.issue ? 'Needs fixing, not counted' : amt + ', ' + (FREQ[item.freq] ? FREQ[item.freq].label.toLowerCase() : item.freq) + (kind === 'expenses' ? ', ' + MP.groupOf(item) : '');
+    b.innerHTML = '<span class="crow-main"><span class="crow-name">' + esc(item.name || 'Untitled') + '</span><span class="crow-sub">' + esc(sub) + '</span></span>' +
+      '<span class="crow-v">' + (l.counted ? esc(fmt(l.monthly)) + '<small>a month</small>' : '') + '</span>';
+    b.setAttribute('aria-label', 'Edit ' + (item.name || 'untitled ' + NOUN[kind]) + (l.counted ? ', ' + fmt(l.monthly) + ' a month' : ''));
+    if (readOnly) b.disabled = true;
+    b.addEventListener('click', function () { openEditor(kind, item, false); });
+    return b;
+  }
+  function fillSelect(sel, options, value, unknownLabel) {
+    sel.innerHTML = '';
+    if (value && !options.some(function (o) { return o[0] === value; })) options = options.concat([[value, unknownLabel]]);
+    options.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+    sel.value = value;
+  }
+  function openEditor(kind, item, isNew) {
+    editing = { kind: kind, item: item };
+    $('#edTitle').textContent = (isNew ? 'Add ' : 'Edit ') + NOUN[kind];
+    $('#edName').value = item.name || ''; $('#edAmt').value = item.amount === '' ? '' : String(item.amount); $('#edSym').textContent = SYMBOLS[cur()];
+    fillSelect($('#edFreq'), Object.keys(FREQ).map(function (k) { return [k, FREQ[k].label]; }), item.freq, 'Unrecognised (not counted)');
+    $('#edCatWrap').hidden = kind !== 'expenses';
+    if (kind === 'expenses') fillSelect($('#edCat'), EXP_CATS.map(function (c) { return [c, c]; }), item.cat, item.cat + ' (shown as Other)');
+    updateEditor(); $('#editDlg').showModal();
+    if (isNew) $('#edName').focus();
+  }
+  function updateEditor() {
+    var it = editing.item, l = MP.line(it), bad = MP.parseAmount(it.amount).state === 'invalid';
+    $('#edErr').hidden = !l.issue; $('#edErr').textContent = l.issue ? l.issue + ' Not counted until fixed.' : '';
+    $('#edAmt').classList.toggle('invalid', bad); $('#edAmt').setAttribute('aria-invalid', bad ? 'true' : 'false');
+    $('#edMon').textContent = l.counted ? fmt(l.monthly) + ' a month on average, ' + fmt(l.annual) + ' a year.' : '';
+  }
+  function closeEditor() {
+    if (!editing) return;
+    var k = editing.kind, it = editing.item; editing = null;
+    if (!String(it.name || '').trim() && MP.parseAmount(it.amount).state === 'empty') { var i = state[k].indexOf(it); if (i > -1) { state[k].splice(i, 1); save(); } }
+    renderList(k); renderOutputs();
+  }
+
   function wireTips() {
     var tip = $('#tip'), active = null;
     function place(x0, y0) {
@@ -2188,74 +2287,51 @@ var MP = (function () {
     });
     window.addEventListener('scroll', hide, { passive: true });
   }
-  function wireSpy() {
-    if (!('IntersectionObserver' in window)) return;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (a) {
-          var on = a.getAttribute('data-nav') === en.target.id;
-          a.classList.toggle('active', on);
-          if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
-        });
-      });
-    }, { rootMargin: '-15% 0px -70% 0px' });
-    ['overview', 'sec-income', 'sec-expenses', 'sec-subs'].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
-  }
+
   function wire() {
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target : null; if (!t) return;
-      var a = t.closest('[data-add]'); if (a) addItem(a.getAttribute('data-add'));
+      var a = t.closest('[data-add]'); if (a && !a.disabled) addItem(a.getAttribute('data-add'));
       var r = t.closest('[data-snap-restore]'); if (r && !r.disabled) restoreSnapshot(r.getAttribute('data-snap-restore'));
       var dl = t.closest('[data-snap-dl]');
       if (dl) { var s = snapById(dl.getAttribute('data-snap-dl')); if (s) download('monthly-picture-copy-' + s.at.slice(0, 10) + '.json', JSON.stringify(s, null, 2), 'application/json'); }
       var raw = t.closest('[data-raw-dl]');
       if (raw) download('monthly-picture-unreadable-data.txt', lsGet(raw.getAttribute('data-raw-dl')) || '', 'text/plain');
     });
-    function action(id, fn) { $(id).addEventListener('click', function () { closeDrawer(); fn(); }); }
-    action('#exportJson', exportJson);
-    action('#exportCsv', exportCsv);
-    action('#importJson', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
-    action('#openRecovery', openSnapshots);
-    action('#openSync', openSyncDlg);
-    action('#loadSample', function () {
-      if (!confirm('Replace what’s on this page with the sample data? A copy of your numbers is kept under Earlier versions.')) return;
-      var s = sampleState(); s.currency = cur();
-      replaceState(s, 'Before loading sample data', 'Sample data loaded.');
+    function on(id, ev, fn) { $(id).addEventListener(ev, fn); }
+    on('#exportJson', 'click', exportJson); on('#nudgeBackup', 'click', exportJson); on('#exportCsv', 'click', exportCsv);
+    on('#importJson', 'click', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
+    on('#openRecovery', 'click', openSnapshots); on('#setSyncBtn', 'click', openSyncDlg);
+    on('#loadSample', 'click', function () {
+      confirmBox({ title: 'Load the sample data?', body: 'Your numbers will be replaced with made-up figures. A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Load sample data', danger: true })
+        .then(function (yes) { if (!yes) return; var s = sampleState(); s.currency = cur(); replaceState(s, 'Before loading sample data', 'Sample data loaded.'); });
     });
-    action('#clearAll', function () { if (confirm('Clear everything on this page? A copy is kept under Earlier versions, and you can undo straight afterwards.')) clearAll(); });
-    $('#fileInput').addEventListener('change', function (e) { if (e.target.files[0]) handleImport(e.target.files[0]); });
-    $('#imConfirm').addEventListener('click', confirmImport);
-    $('#imCancel').addEventListener('click', function () { pendingImport = null; $('#importDlg').close(); });
-    $('#snapClose').addEventListener('click', function () { $('#snapDlg').close(); });
-
-    $('#rcBackup').addEventListener('click', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
-    $('#rcDownload').addEventListener('click', function () { var k = lsJSON(K.unreadable); download('monthly-picture-unreadable-data.txt', k ? k.raw : '', 'text/plain'); });
-    $('#rcFresh').addEventListener('click', function () {
-      if (!confirm('Start with an empty page? The unreadable data stays saved under Earlier versions so it can still be downloaded.')) return;
-      closeIf('#recoverDlg'); readOnly = false; readOnlyReason = ''; state = blankState('GBP'); rev = 0; save(); renderAll(); startSync();
+    on('#clearAll', 'click', function () {
+      confirmBox({ title: 'Clear everything?', body: 'All your income, bills and subscriptions will be removed. A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Clear everything', danger: true })
+        .then(function (yes) { if (yes) { clearAll(); go('plan'); } });
     });
-    $('#recoverDlg').addEventListener('cancel', function (e) { e.preventDefault(); });
-    $('#readOnlyAction').addEventListener('click', function () { var k = lsJSON(K.unreadable); openRecovery(k ? k.raw : '', 'current'); });
-    $('#legacyReview').addEventListener('click', reviewLegacy);
-
-    $('#bannerClear').addEventListener('click', clearAll);
-    $('#bannerKeep').addEventListener('click', function () { state.sample = false; save(); renderBanners(); });
-    $('#jumpEntry').addEventListener('click', function () { $('#entry').scrollIntoView({ behavior: 'smooth' }); });
-
-    $('#openNav').addEventListener('click', openDrawer);
-    $('#closeNav').addEventListener('click', closeDrawer);
-    $('#scrim').addEventListener('click', closeDrawer);
-    Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) { a.addEventListener('click', closeDrawer); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
-    if (mq) { if (mq.addEventListener) mq.addEventListener('change', syncDrawerInert); else if (mq.addListener) mq.addListener(syncDrawerInert); }
-
-    $('#currency').addEventListener('change', function (e) { state.currency = e.target.value; save(); renderAll(); });
-    $('#themeBtn').addEventListener('click', function () {
-      var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next; lsSet(K.theme, next); syncThemeBtn();
+    on('#fileInput', 'change', function (e) { if (e.target.files[0]) handleImport(e.target.files[0]); });
+    on('#imConfirm', 'click', confirmImport);
+    on('#imCancel', 'click', function () { pendingImport = null; $('#importDlg').close(); });
+    on('#snapClose', 'click', function () { $('#snapDlg').close(); });
+    on('#rcBackup', 'click', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
+    on('#rcDownload', 'click', function () { var k = lsJSON(K.unreadable); download('monthly-picture-unreadable-data.txt', k ? k.raw : '', 'text/plain'); });
+    on('#rcFresh', 'click', function () {
+      confirmBox({ title: 'Start with an empty page?', body: 'The damaged data stays saved under Earlier versions so it can still be downloaded.', ok: 'Start empty', danger: true }).then(function (yes) {
+        if (!yes) return;
+        closeIf('#recoverDlg'); readOnly = false; readOnlyReason = ''; state = blankState('GBP'); rev = 0; save(); renderAll(); startSync();
+      });
     });
-
+    on('#recoverDlg', 'cancel', function (e) { e.preventDefault(); });
+    on('#readOnlyAction', 'click', function () { var k = lsJSON(K.unreadable); openRecovery(k ? k.raw : '', 'current'); });
+    on('#legacyReview', 'click', reviewLegacy);
+    on('#bannerClear', 'click', function () { clearAll(); go('plan'); });
+    on('#bannerKeep', 'click', function () { state.sample = false; save(); renderBanners(); });
+    on('#jumpEntry', 'click', function () { go('plan'); });
+    on('#currency', 'change', function (e) { state.currency = e.target.value; save(); renderAll(); });
+    on('#themeDark', 'click', function () { setTheme('dark'); });
+    on('#themeLight', 'click', function () { setTheme('light'); });
+    window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (v !== 'selftest') showView(v, true); });
     Array.prototype.forEach.call(document.querySelectorAll('.js-status'), function (c) {
       c.addEventListener('click', function () { if (syncOn() && !currentPass()) openPassDlg(); else openSyncDlg(); });
     });
@@ -2279,6 +2355,28 @@ var MP = (function () {
     $('#pdPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') unlock(); });
     $('#pdCancel').addEventListener('click', function () { $('#passDlg').close(); });
 
+
+    on('#edName', 'input', function () { if (editing) { editing.item.name = this.value.slice(0, MP.MAX_NAME); changed(); } });
+    on('#edAmt', 'input', function () {
+      if (!editing) return;
+      var raw = this.value, p = MP.parseAmount(raw);
+      editing.item.amount = p.state === 'empty' ? '' : (p.state === 'ok' ? p.pence / 100 : raw);
+      updateEditor(); changed();
+    });
+    on('#edFreq', 'change', function () { if (editing) { editing.item.freq = this.value; updateEditor(); changed(); } });
+    on('#edCat', 'change', function () { if (editing) { editing.item.cat = this.value; changed(); } });
+    on('#edName', 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#edAmt').focus(); } });
+    on('#edAmt', 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#editDlg').close(); } });
+    on('#edDone', 'click', function () { $('#editDlg').close(); });
+    on('#editDlg', 'close', closeEditor);
+    on('#edDel', 'click', function () {
+      var k = editing.kind, it = editing.item, list = state[k], idx = list.indexOf(it);
+      editing = null; $('#editDlg').close();
+      if (idx < 0) return;
+      list.splice(idx, 1); renderList(k); changed();
+      toast('Removed ' + (it.name ? '“' + it.name + '”' : 'the entry') + '.', function () { state[k].splice(Math.min(idx, state[k].length), 0, it); renderList(k); changed(); });
+    });
+    if (compactMq) { if (compactMq.addEventListener) compactMq.addEventListener('change', renderPanels); else if (compactMq.addListener) compactMq.addListener(renderPanels); }
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { if (syncOn() && engine.hasPendingWork() && !engine.isRunning()) engine.run(false); }
       else if (syncOn() && currentPass() && !readOnly) engine.run(false);
@@ -2289,16 +2387,14 @@ var MP = (function () {
       if (e.key === K.data && e.newValue) {
         try {
           var w = JSON.parse(e.newValue);
-          if (isObj(w) && MP.hasLists(w.state) && typeof w.rev === 'number' && w.rev !== rev && !MP.isNewer(w)) {
-            state = MP.normState(w.state); rev = w.rev; renderAll();
-          }
+          if (isObj(w) && MP.hasLists(w.state) && typeof w.rev === 'number' && w.rev !== rev && !MP.isNewer(w)) { state = MP.normState(w.state); rev = w.rev; renderAll(); }
         } catch (x) {}
       }
       if (e.key === K.sync) { loadCfg(); setStatus(syncOn() ? 'pending' : 'local'); }
     });
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { renderProjection(MP.totals(state)); }, 150); });
-    wireTips(); wireSpy(); syncDrawerInert();
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!$('#view-overview').hidden) renderProjection(MP.totals(state)); }, 150); });
+    wireTips();
   }
 
   /* ---------- start ---------- */
@@ -2317,7 +2413,7 @@ var MP = (function () {
     else state = sampleState();
 
     loadCfg(); makeEngine();
-    syncThemeBtn(); wire(); renderAll();
+    wire(); renderAll(); showView(location.hash.slice(1), false);
     if (!storageOk) setStatus('bad', 'Not saving');
     else if (readOnly) setStatus('readonly');
     else setStatus('local');
