@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My monthly picture</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101b3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My money">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101b3b'/%3E%3Crect x='10' y='34' width='14' height='20' rx='4' fill='%237a86ff'/%3E%3Crect x='25' y='22' width='14' height='32' rx='4' fill='%2322c39b'/%3E%3Crect x='40' y='10' width='14' height='44' rx='4' fill='%23ffc53d'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB1UlEQVR42u3dsQ2AIBRFUUawt2MN4mIOwBKMQ5gLG0s74o8mJ7kTvJz+pW0v0mPJBIJDcAgOwSE4BIfgEByCQ3BIcAgOwSE4BIfgEByCQ3AIDgkOwSE4BIfgEByCQ3Dobo4jPjjggAMOOOCAAw44BIfgEBxwwAEHHHDAAQcccMABBxxwwAGH4BAcgkNwwAEHHHDAAQcccMABBxxwwAEHHIJDcAgOOOCAAw444IADDjjWy73FBwcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHC/iOOuMDw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggMPpsP4cHIJDcAgOwSE4BIfgEByCQ3BIcAgOwSE4BIfgEByCQ3AIDgkOwSE4BIfgEBz6eBcRQ0T3/dGa9QAAAABJRU5ErkJggg==">
+<script>
+/* Set the theme before first paint so there is no flash */
+try {
+  var t = localStorage.getItem('monthlyPicture.theme');
+  if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+} catch (e) { document.documentElement.dataset.theme = 'light'; }
+</script>
+<style>
+:root {
+  --paper: #eef1f7;
+  --surface: #ffffff;
+  --ink: #101b3b;
+  --muted: #5b6788;
+  --line: #dbe0ee;
+  --field: #f3f5fb;
+  --accent: #3a4bff;
+  --on-accent: #ffffff;
+  --track: #e3e7f3;
+  --good: #0c8f6c;
+  --bad: #d6343c;
+  --warn-bg: #fff4d6;
+  --warn-ink: #5a4200;
+  --hero-bg: #101b3b;
+  --hero-ink: #f2f4ff;
+  --hero-muted: #a9b3d6;
+  --hero-line: rgba(255,255,255,.16);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --paper: #0b1124;
+  --surface: #131b36;
+  --ink: #eef1ff;
+  --muted: #9aa5cc;
+  --line: #242d52;
+  --field: #1a2343;
+  --accent: #8794ff;
+  --on-accent: #0b1124;
+  --track: #222b50;
+  --good: #3fd8a8;
+  --bad: #ff7d83;
+  --warn-bg: #3a2f10;
+  --warn-ink: #ffe3a1;
+  --hero-bg: #1a2452;
+  --hero-ink: #f2f4ff;
+  --hero-muted: #a9b3d6;
+  --hero-line: rgba(255,255,255,.16);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- top bar ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.bar-inner {
+  max-width: 1120px; margin: 0 auto; padding: 12px 20px;
+  display: flex; align-items: center; gap: 14px;
+}
+.brand { font-weight: 800; font-size: 17px; letter-spacing: -.01em; }
+.mini-left { color: var(--muted); font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-left b { color: var(--ink); }
+.mini-left b.neg { color: var(--bad); }
+.mini-strip { display: flex; height: 5px; gap: 2px; }
+.mini-strip i { display: block; min-width: 2px; }
+.mini-strip i.left { background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, transparent 2px 5px); opacity: .55; }
+.tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; }
+.status.ok::before { background: var(--good); opacity: 1; }
+.status.bad { color: var(--bad); }
+.status.bad::before { background: var(--bad); opacity: 1; }
+
+.btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13.5px; line-height: 1.3;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+select.btn { padding-right: 8px; width: auto; }
+
+details.menu { position: relative; }
+details.menu > summary { list-style: none; }
+details.menu > summary::-webkit-details-marker { display: none; }
+.menu-pop {
+  position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; z-index: 40;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 14px 40px rgba(16,27,59,.2);
+}
+.menu-pop button {
+  display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink);
+  padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 14px;
+}
+.menu-pop button:hover { background: var(--field); }
+.menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.menu-pop .danger { color: var(--bad); }
+
+/* ---------- page ---------- */
+main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 70px; }
+
+.notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  background: var(--warn-bg); color: var(--warn-ink);
+  border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
+}
+.notice[hidden] { display: none; }
+.notice p { flex: 1 1 280px; }
+.notice .btn { background: transparent; color: inherit; border-color: currentColor; }
+
+/* ---------- hero ---------- */
+.hero {
+  background: var(--hero-bg); color: var(--hero-ink);
+  border-radius: 26px; padding: 34px 34px 28px;
+}
+.hero-line { font-size: clamp(26px, 4.2vw, 42px); line-height: 1.18; letter-spacing: -.025em; font-weight: 600; max-width: 24em; }
+.hero-line .n { font-weight: 800; }
+.hero-line .keep { color: #4be3b8; }
+.hero-line .short { color: #ff9a8c; }
+
+.strip-wrap { position: relative; margin-top: 30px; padding-top: 22px; }
+.strip { display: flex; gap: 4px; height: 70px; }
+body.intro .strip { animation: reveal 1.1s cubic-bezier(.2,.75,.2,1); }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0 round 14px); } to { clip-path: inset(0 0 0 0 round 14px); } }
+.seg {
+  min-width: 3px; border-radius: 10px; color: #101b3b; padding: 9px 11px;
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  font-size: 13px; line-height: 1.2;
+}
+.seg b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg span { font-weight: 500; white-space: nowrap; }
+.seg.left {
+  color: var(--hero-ink);
+  background: repeating-linear-gradient(-45deg, rgba(255,255,255,.2) 0 2px, transparent 2px 9px);
+  border: 1.5px dashed rgba(255,255,255,.5);
+}
+.seg.empty { flex: 1; align-items: center; justify-content: center; color: var(--hero-muted); border: 1.5px dashed var(--hero-line); font-size: 14px; }
+.marker { position: absolute; top: 0; bottom: -6px; width: 0; border-left: 2px solid #fff; pointer-events: none; }
+.marker span { position: absolute; top: -2px; left: 8px; font-size: 12.5px; white-space: nowrap; color: #fff; }
+.marker.flip span { left: auto; right: 8px; }
+
+.legend { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--hero-muted); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 11px; height: 11px; border-radius: 4px; display: block; }
+.legend i.left { background: repeating-linear-gradient(-45deg, #fff 0 2px, transparent 2px 4px); outline: 1px dashed rgba(255,255,255,.6); outline-offset: -1px; }
+.legend b { color: var(--hero-ink); font-weight: 600; }
+
+.facts { list-style: none; padding: 0; margin: 24px 0 0; padding-top: 18px; border-top: 1px solid var(--hero-line); display: flex; flex-wrap: wrap; gap: 8px 36px; color: var(--hero-muted); font-size: 14.5px; }
+.facts b { color: var(--hero-ink); font-size: 17px; font-weight: 700; }
+.hero-actions { margin-top: 18px; }
+.hero-actions .btn { background: transparent; color: var(--hero-ink); border-color: var(--hero-line); }
+.hero-actions .btn:hover { border-color: var(--hero-ink); }
+
+/* ---------- charts ---------- */
+.sheet { background: var(--surface); border-radius: 26px; padding: 8px 34px; margin-top: 18px; }
+.block { padding: 28px 0; }
+.block + .block { border-top: 1px solid var(--line); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; }
+.duo .block + .block { border-top: 0; }
+.duo .block:first-child { padding-right: 34px; border-right: 1px solid var(--line); }
+.duo .block:last-child { padding-left: 34px; }
+.block h2 { font-size: 20px; letter-spacing: -.01em; }
+.block .cap { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.big { font-size: 30px; font-weight: 800; letter-spacing: -.025em; margin-top: 10px; }
+.big small { font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+
+.bars { margin-top: 18px; display: flex; flex-direction: column; gap: 11px; }
+.brow { display: grid; grid-template-columns: minmax(70px, 150px) 1fr auto; gap: 12px; align-items: center; font-size: 14px; }
+.bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt { height: 12px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.bt i { display: block; height: 100%; border-radius: 99px; }
+.bv { font-weight: 600; min-width: 64px; text-align: right; }
+.empty-msg { color: var(--muted); font-size: 14px; margin-top: 16px; }
+.insight { margin-top: 18px; font-size: 14px; color: var(--muted); }
+.insight b { color: var(--ink); }
+
+.proj { margin-top: 12px; }
+.proj svg { width: 100%; height: auto; display: block; }
+.proj .pos { fill: var(--accent); }
+.proj .neg { fill: var(--bad); }
+.proj .base { stroke: var(--line); stroke-width: 1.5; }
+.proj .ax { fill: var(--muted); font-size: 12.5px; }
+.proj .lbl { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+
+/* ---------- entry ---------- */
+.entry h2 { font-size: 20px; letter-spacing: -.01em; }
+.group { padding: 26px 0; }
+.group + .group { border-top: 1px solid var(--line); }
+.group-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; margin-bottom: 14px; }
+.group-h h3 { font-size: 17px; }
+.group-h .hint { color: var(--muted); font-size: 14px; max-width: 46em; margin-top: 2px; }
+.ptotal { font-weight: 700; font-size: 15px; }
+
+.rowhead, .row { display: grid; gap: 8px; align-items: center; }
+.rowhead { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; padding: 0 2px; }
+.rowhead .r, .mon { text-align: right; }
+.income, .subs { grid-template-columns: minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.3fr) 112px 34px; }
+.expenses { grid-template-columns: minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.2fr) 112px 34px; }
+.row { margin-bottom: 8px; }
+
+input, select {
+  font: inherit; color: var(--ink); background: var(--field);
+  border: 1px solid transparent; border-radius: 10px; padding: 9px 11px; width: 100%; min-width: 0;
+}
+input::placeholder { color: var(--muted); opacity: .75; }
+input:hover, select:hover { border-color: var(--line); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--surface); }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.money { position: relative; }
+.money .sym { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.money input { padding-left: 24px; }
+.mon { font-size: 13.5px; color: var(--muted); }
+.x { width: 34px; height: 34px; border: 0; background: none; color: var(--muted); border-radius: 10px; cursor: pointer; font-size: 20px; line-height: 1; }
+.x:hover { background: var(--field); color: var(--bad); }
+.add {
+  margin-top: 4px; background: none; border: 1.5px dashed var(--line); color: var(--accent);
+  padding: 9px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px;
+}
+.add:hover { border-color: var(--accent); }
+.list-empty { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+
+footer { max-width: 1120px; margin: 0 auto; padding: 0 20px 50px; color: var(--muted); font-size: 13.5px; }
+footer p + p { margin-top: 4px; }
+footer .stale { color: var(--bad); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: var(--paper); padding: 11px 14px 11px 18px; border-radius: 14px;
+  display: flex; align-items: center; gap: 14px; font-size: 14px; transition: opacity .2s, transform .2s; z-index: 60;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#toast button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+
+/* ---------- sync dialogs ---------- */
+button.status { background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+button.status:hover { color: var(--ink); }
+dialog {
+  border: 0; border-radius: 22px; padding: 26px 28px; width: calc(100% - 32px); max-width: 540px;
+  max-height: calc(100% - 32px); overflow: auto;
+  background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px rgba(8,14,40,.4);
+}
+dialog::backdrop { background: rgba(8,14,40,.55); }
+dialog h2 { font-size: 21px; letter-spacing: -.01em; margin-bottom: 8px; }
+dialog h3 { font-size: 15px; margin-bottom: 4px; }
+.dlg-lead, .dlg-hint { color: var(--muted); font-size: 14px; }
+.dlg-hint { margin-top: 5px; font-size: 13px; }
+.fld { display: block; margin-top: 14px; }
+.fld > span { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
+.fld input { background: var(--field); }
+.dlg-msg { margin-top: 14px; font-size: 14px; min-height: 1.4em; }
+.dlg-msg.bad { color: var(--bad); }
+.dlg-msg.ok { color: var(--good); }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+details.how { margin-top: 16px; font-size: 14px; }
+details.how summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details.how ol { padding-left: 20px; margin: 10px 0 0; color: var(--muted); }
+details.how li { margin-bottom: 8px; }
+details.how b { color: var(--ink); font-weight: 600; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+.cmp > div { background: var(--field); border-radius: 14px; padding: 14px; font-size: 14px; color: var(--muted); }
+@media (max-width: 520px) { .cmp { grid-template-columns: 1fr; } }
+
+/* ---------- small screens ---------- */
+@media (max-width: 860px) {
+  .duo { grid-template-columns: 1fr; }
+  .duo .block:first-child { padding-right: 0; border-right: 0; }
+  .duo .block:last-child { padding-left: 0; border-top: 1px solid var(--line); }
+  .mini-left { display: none; }
+}
+@media (max-width: 720px) {
+  .hero { padding: 24px 20px 22px; border-radius: 20px; }
+  .sheet { padding: 4px 20px; border-radius: 20px; }
+  .strip { height: 58px; }
+  .rowhead { display: none; }
+  .row { grid-template-columns: 1fr 1fr !important; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .row .f-name { grid-column: 1 / -1; }
+  .row .mon { text-align: left; }
+  .row .x { grid-column: 1 / -1; justify-self: end; width: auto; padding: 0 12px; font-size: 14px; }
+  .row .x::after { content: " Remove"; }
+  .bar-inner { flex-wrap: wrap; gap: 8px 12px; }
+  .tools { width: 100%; margin-left: 0; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-inner">
+    <div class="brand">My monthly picture</div>
+    <div class="mini-left" id="miniLeft"></div>
+    <div class="tools">
+      <button class="status" id="status" type="button">Saves as you type</button>
+      <select class="btn" id="currency" aria-label="Currency">
+        <option value="GBP">£ GBP</option>
+        <option value="EUR">€ EUR</option>
+        <option value="USD">$ USD</option>
+      </select>
+      <button class="btn" id="themeBtn" type="button">Dark mode</button>
+      <details class="menu" id="dataMenu">
+        <summary class="btn">Backup and data</summary>
+        <div class="menu-pop">
+          <button type="button" id="openSync">Sync between devices</button>
+          <hr>
+          <button type="button" id="exportJson">Download a backup file</button>
+          <button type="button" id="importJson">Restore from a backup file</button>
+          <button type="button" id="exportCsv">Download as CSV for a spreadsheet</button>
+          <hr>
+          <button type="button" id="loadSample">Load the sample data</button>
+          <button type="button" id="clearAll" class="danger">Clear everything</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="mini-strip" id="miniStrip" aria-hidden="true"></div>
+</header>
+
+<main>
+  <div class="notice" id="sampleBanner" hidden>
+    <p>You’re looking at made-up sample figures so you can see how it works. Clear them to start with your own numbers.</p>
+    <button class="btn" id="bannerClear" type="button">Clear and start fresh</button>
+    <button class="btn" id="bannerKeep" type="button">Keep and edit these</button>
+  </div>
+  <div class="notice" id="storageWarn" hidden>
+    <p>This browser isn’t letting the page save. Anything you type will be lost when you close it, so download a backup file from “Backup and data” before you leave.</p>
+  </div>
+
+  <section class="hero" aria-label="Summary">
+    <h1 class="hero-line" id="heroLine"></h1>
+    <div class="strip-wrap" id="stripWrap">
+      <div class="strip" id="strip" role="img" aria-label="Your monthly pay split into spending groups and what is left over"></div>
+    </div>
+    <ul class="legend" id="legend"></ul>
+    <ul class="facts" id="facts"></ul>
+    <div class="hero-actions"><button class="btn" id="jumpEntry" type="button">Edit my numbers</button></div>
+  </section>
+
+  <section class="sheet" aria-label="Charts">
+    <div class="duo">
+      <div class="block">
+        <h2>Biggest costs each month</h2>
+        <p class="cap">Everything is converted to a monthly amount so you can compare.</p>
+        <div class="bars" id="costBars"></div>
+      </div>
+      <div class="block">
+        <h2>Subscriptions</h2>
+        <div class="big" id="subsBig"></div>
+        <div class="bars" id="subBars"></div>
+        <p class="insight" id="subInsight"></p>
+      </div>
+    </div>
+    <div class="block">
+      <h2>If nothing changes</h2>
+      <p class="cap" id="projCap"></p>
+      <div class="proj" id="proj"></div>
+    </div>
+  </section>
+
+  <section class="sheet entry" id="entry" aria-label="Your numbers">
+    <div class="group">
+      <div class="group-h">
+        <div>
+          <h3>Money in</h3>
+          <p class="hint">Your take-home pay and any other regular income. Use what actually lands in your account.</p>
+        </div>
+        <div class="ptotal" id="total-income"></div>
+      </div>
+      <div class="rowhead income"><span>Name</span><span>Amount</span><span>How often</span><span class="r">Per month</span><span></span></div>
+      <div id="list-income"></div>
+      <button class="add" type="button" data-add="income">+ Add income</button>
+    </div>
+
+    <div class="group">
+      <div class="group-h">
+        <div>
+          <h3>Bills and big expenses</h3>
+          <p class="hint">Rent or mortgage, car, insurance, council tax, loan payments, savings pots. Enter each one as you pay it (a yearly bill as a yearly amount) and it’s converted for you.</p>
+        </div>
+        <div class="ptotal" id="total-expenses"></div>
+      </div>
+      <div class="rowhead expenses"><span>Name</span><span>Amount</span><span>How often</span><span>Group</span><span class="r">Per month</span><span></span></div>
+      <div id="list-expenses"></div>
+      <button class="add" type="button" data-add="expenses">+ Add expense</button>
+    </div>
+
+    <div class="group">
+      <div class="group-h">
+        <div>
+          <h3>Subscriptions</h3>
+          <p class="hint">Streaming, music, apps, gym, memberships, anything that renews on a schedule.</p>
+        </div>
+        <div class="ptotal" id="total-subs"></div>
+      </div>
+      <div class="rowhead subs"><span>Name</span><span>Amount</span><span>How often</span><span class="r">Per month</span><span></span></div>
+      <div id="list-subs"></div>
+      <button class="add" type="button" data-add="subs">+ Add subscription</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Everything stays in this browser on this device. Nothing is sent anywhere.</p>
+  <p id="backupNote"></p>
+</footer>
+
+<dialog id="syncDlg" aria-labelledby="syTitle">
+  <h2 id="syTitle">Sync between devices</h2>
+  <div id="syForm">
+    <p class="dlg-lead">Your numbers are encrypted on this device with your passphrase, then saved in a private GitHub repository that you own. GitHub only ever holds scrambled text.</p>
+    <label class="fld"><span>Private repository</span>
+      <input id="syRepo" type="text" placeholder="yourname/money-data" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <label class="fld"><span>Access token</span>
+      <input id="syToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <label class="fld"><span>Passphrase</span>
+      <input id="syPass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="dlg-hint">At least 8 characters, the same on every device. If you lose it, the cloud copy can’t be recovered, so keep it somewhere safe.</p>
+    </label>
+    <details class="how">
+      <summary>Where do I get these?</summary>
+      <ol>
+        <li>On GitHub, create a new repository. Set it to <b>Private</b> and tick <b>Add a README file</b>. Something like “money-data” works.</li>
+        <li>Go to <b>Settings</b>, then <b>Developer settings</b>, then <b>Personal access tokens</b>, then <b>Fine-grained tokens</b>, and generate a new one.</li>
+        <li>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick your private repo. Under <b>Permissions</b>, <b>Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
+        <li>Generate it and copy the token straight away, because GitHub only shows it once. Tokens expire, so when this one does you’ll make a new one and paste it in here.</li>
+      </ol>
+    </details>
+  </div>
+  <div id="syConnected" hidden>
+    <p class="dlg-lead">Connected to <b id="syRepoName"></b>. Changes sync a couple of seconds after you make them, and each time you open the page.</p>
+  </div>
+  <p class="dlg-msg" id="syMsg" role="alert"></p>
+  <div class="dlg-actions" id="syActionsForm">
+    <button class="btn primary" id="syConnect" type="button">Connect and sync</button>
+    <button class="btn" id="syCancel" type="button">Cancel</button>
+  </div>
+  <div class="dlg-actions" id="syActionsOn" hidden>
+    <button class="btn primary" id="sySyncNow" type="button">Sync now</button>
+    <button class="btn" id="syDisconnect" type="button">Disconnect this device</button>
+    <button class="btn" id="syClose" type="button">Close</button>
+  </div>
+</dialog>
+
+<dialog id="conflictDlg" aria-labelledby="cfTitle">
+  <h2 id="cfTitle">Two versions to choose from</h2>
+  <p class="dlg-lead">This device and the cloud copy each have changes the other hasn’t seen. Which one do you want to keep? The other will be replaced.</p>
+  <div class="cmp">
+    <div><h3>This device</h3><p id="cmpLocal"></p></div>
+    <div><h3>Cloud copy</h3><p id="cmpCloud"></p></div>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn primary" id="cfLocal" type="button">Keep this device’s version</button>
+    <button class="btn" id="cfCloud" type="button">Use the cloud version</button>
+    <button class="btn" id="cfLater" type="button">Decide later</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileInput" accept="application/json,.json" hidden>
+<noscript><p style="padding:20px">This page needs JavaScript switched on to work.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constants ---------- */
+  var KEY = 'monthlyPicture.v1';
+  var THEME_KEY = 'monthlyPicture.theme';
+  var FREQ = {
+    weekly:      { label: 'Every week',    m: 52 / 12 },
+    fortnightly: { label: 'Every 2 weeks', m: 26 / 12 },
+    fourweekly:  { label: 'Every 4 weeks', m: 13 / 12 },
+    monthly:     { label: 'Every month',   m: 1 },
+    quarterly:   { label: 'Every 3 months', m: 1 / 3 },
+    yearly:      { label: 'Every year',    m: 1 / 12 }
+  };
+  var EXP_CATS = ['Housing', 'Transport', 'Insurance', 'Bills', 'Debt', 'Savings', 'Other'];
+  var COLORS = {
+    Housing: '#7a86ff', Transport: '#38bdf8', Insurance: '#b794f6', Bills: '#ffc53d',
+    Debt: '#ff6b57', Savings: '#22c39b', Other: '#9fb0d6', Subscriptions: '#ff6fae'
+  };
+  var SYMBOLS = { GBP: '£', EUR: '€', USD: '$' };
+
+  /* ---------- tiny helpers ---------- */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+  var uid = function () { return Math.random().toString(36).slice(2, 9); };
+  var esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var storageOk = true;
+  var state;
+
+  function fmt(n, dp) {
+    dp = dp || 0;
+    try {
+      return new Intl.NumberFormat('en-GB', {
+        style: 'currency', currency: state.currency,
+        minimumFractionDigits: dp, maximumFractionDigits: dp
+      }).format(n);
+    } catch (e) { return SYMBOLS[state.currency] + n.toFixed(dp); }
+  }
+  function pct(x) { return Math.round(x * 100) + '%'; }
+
+  /* ---------- data ---------- */
+  function withIds(list) { return list.map(function (i) { i.id = uid(); return i; }); }
+  function sampleState() {
+    return {
+      v: 1, currency: 'GBP', sample: true, lastBackup: null,
+      income: withIds([
+        { name: 'Salary (take-home)', amount: 2850, freq: 'monthly' }
+      ]),
+      expenses: withIds([
+        { name: 'Rent', amount: 1000, freq: 'monthly', cat: 'Housing' },
+        { name: 'Council tax', amount: 165, freq: 'monthly', cat: 'Bills' },
+        { name: 'Energy and water', amount: 135, freq: 'monthly', cat: 'Bills' },
+        { name: 'Car finance', amount: 210, freq: 'monthly', cat: 'Transport' },
+        { name: 'Car insurance', amount: 540, freq: 'yearly', cat: 'Insurance' },
+        { name: 'Holiday pot', amount: 100, freq: 'monthly', cat: 'Savings' },
+        { name: 'Phone and broadband', amount: 58, freq: 'monthly', cat: 'Bills' }
+      ]),
+      subs: withIds([
+        { name: 'Streaming service', amount: 10.99, freq: 'monthly' },
+        { name: 'Music', amount: 11.99, freq: 'monthly' },
+        { name: 'Gym', amount: 32, freq: 'monthly' },
+        { name: 'Delivery membership', amount: 95, freq: 'yearly' },
+        { name: 'Cloud storage', amount: 2.99, freq: 'monthly' }
+      ])
+    };
+  }
+  function blankState(currency) {
+    return {
+      v: 1, currency: currency || 'GBP', sample: false, lastBackup: null,
+      income: withIds([{ name: '', amount: '', freq: 'monthly' }]),
+      expenses: withIds([{ name: '', amount: '', freq: 'monthly', cat: 'Housing' }]),
+      subs: withIds([{ name: '', amount: '', freq: 'monthly' }])
+    };
+  }
+  function normalize(s) {
+    var cur = SYMBOLS[s.currency] ? s.currency : 'GBP';
+    function fix(arr, withCat) {
+      return (Array.isArray(arr) ? arr : []).map(function (i) {
+        var a = parseFloat(i.amount);
+        var o = {
+          id: i.id || uid(),
+          name: String(i.name == null ? '' : i.name),
+          amount: isFinite(a) ? a : '',
+          freq: FREQ[i.freq] ? i.freq : 'monthly'
+        };
+        if (withCat) o.cat = EXP_CATS.indexOf(i.cat) > -1 ? i.cat : 'Other';
+        return o;
+      });
+    }
+    return {
+      v: 1, currency: cur, sample: !!s.sample, lastBackup: s.lastBackup || null,
+      updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt : null,
+      income: fix(s.income), expenses: fix(s.expenses, true), subs: fix(s.subs)
+    };
+  }
+
+  function monthly(it) {
+    var a = parseFloat(it.amount);
+    return (isFinite(a) && a > 0 ? a : 0) * (FREQ[it.freq] || FREQ.monthly).m;
+  }
+  function totals(st) {
+    st = st || state;
+    var inc = sum(st.income.map(monthly));
+    var exp = sum(st.expenses.map(monthly));
+    var sub = sum(st.subs.map(monthly));
+    var out = exp + sub;
+    var left = inc - out;
+    var savings = sum(st.expenses.filter(function (e) { return e.cat === 'Savings'; }).map(monthly));
+    return { inc: inc, exp: exp, sub: sub, out: out, left: left, savings: savings,
+             rate: inc > 0 ? (left + savings) / inc : 0 };
+  }
+
+  /* ---------- saving ---------- */
+  function testStorage() {
+    try { localStorage.setItem('monthlyPicture.test', '1'); localStorage.removeItem('monthlyPicture.test'); }
+    catch (e) { storageOk = false; }
+  }
+  function setStatus(kind, msg) {
+    var c = $('#status');
+    var hm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    var cls = 'status', txt = '';
+    if (kind === 'local') { cls += ' ok'; txt = 'Saved on this device at ' + hm; }
+    else if (kind === 'pending') { txt = 'Saved here, syncing soon'; }
+    else if (kind === 'busy') { txt = 'Syncing…'; }
+    else if (kind === 'ok') { cls += ' ok'; txt = 'Synced at ' + hm; }
+    else { cls += ' bad'; txt = msg || 'Not saving. Download a backup.'; }
+    c.className = cls; c.textContent = txt;
+    c.title = sync ? 'Open sync settings' : 'Sync between devices';
+  }
+  function persistLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch (e) { return false; }
+  }
+  function save(noTouch) {
+    if (!noTouch) state.updatedAt = new Date().toISOString();
+    if (!storageOk || !persistLocal()) {
+      storageOk = false; setStatus('bad'); $('#storageWarn').hidden = false; return;
+    }
+    if (sync) { setStatus('pending'); scheduleSync(); } else { setStatus('local'); }
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer;
+  function toast(msg, undo) {
+    var t = $('#toast');
+    t.innerHTML = '';
+    var s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
+    if (undo) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo';
+      b.onclick = function () { undo(); t.classList.remove('show'); };
+      t.appendChild(b);
+    }
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 6500);
+  }
+
+  /* ---------- rendering: outputs ---------- */
+  function segments(t) {
+    var byCat = {};
+    state.expenses.forEach(function (e) { byCat[e.cat] = (byCat[e.cat] || 0) + monthly(e); });
+    var segs = EXP_CATS.filter(function (c) { return byCat[c] > 0; })
+      .map(function (c) { return { label: c, value: byCat[c], color: COLORS[c] }; });
+    if (t.sub > 0) segs.push({ label: 'Subscriptions', value: t.sub, color: COLORS.Subscriptions });
+    segs.sort(function (a, b) { return b.value - a.value; });
+    if (t.left > 0) segs.push({ label: 'Left over', value: t.left, left: true });
+    return segs;
+  }
+
+  function renderHero(t) {
+    var hasData = t.inc > 0 || t.out > 0;
+    var line = $('#heroLine');
+    if (!hasData) {
+      line.textContent = 'Add your pay and your bills below to see where your month goes.';
+    } else {
+      var s = '<span class="n">' + fmt(t.inc) + '</span> comes in each month and <span class="n">' + fmt(t.out) + '</span> goes out. ';
+      s += t.left >= 0
+        ? 'You keep <span class="n keep">' + fmt(t.left) + '</span>.'
+        : 'You’re <span class="n short">' + fmt(-t.left) + '</span> short.';
+      line.innerHTML = s;
+    }
+
+    var segs = segments(t);
+    var total = sum(segs.map(function (s) { return s.value; }));
+    var strip = $('#strip');
+    var wrap = $('#stripWrap');
+    Array.prototype.slice.call(wrap.querySelectorAll('.marker')).forEach(function (m) { m.remove(); });
+
+    if (!total) {
+      strip.innerHTML = '<div class="seg empty">Nothing to show yet</div>';
+    } else {
+      strip.innerHTML = segs.map(function (s) {
+        var p = s.value / total * 100;
+        var inner = p >= 13 ? '<b>' + esc(s.label) + '</b><span>' + fmt(s.value) + '</span>'
+                  : p >= 7 ? '<span>' + fmt(s.value) + '</span>' : '';
+        var style = 'flex:' + (p * 10).toFixed(3) + ' 1 0;' + (s.left ? '' : 'background:' + s.color + ';');
+        return '<div class="seg' + (s.left ? ' left' : '') + '" style="' + style + '" title="' +
+               esc(s.label) + ': ' + fmt(s.value) + ' a month (' + Math.round(p) + '%)">' + inner + '</div>';
+      }).join('');
+      if (t.left < 0 && t.inc > 0) {
+        var at = t.inc / t.out * 100;
+        var m = document.createElement('div');
+        m.className = 'marker' + (at < 18 ? '' : ' flip');
+        m.style.left = at + '%';
+        m.innerHTML = '<span>Your pay</span>';
+        wrap.appendChild(m);
+      }
+    }
+
+    $('#legend').innerHTML = total ? segs.map(function (s) {
+      return '<li><i class="' + (s.left ? 'left' : '') + '" style="' + (s.left ? '' : 'background:' + s.color) + '"></i>' +
+             esc(s.label) + ' <b>' + fmt(s.value) + '</b></li>';
+    }).join('') : '';
+
+    var facts = [];
+    if (hasData) facts.push('<li><b>' + fmt(Math.abs(t.left * 12)) + '</b> a year ' + (t.left >= 0 ? 'left over' : 'short') + '</li>');
+    if (t.inc > 0 && t.rate > 0) facts.push('<li><b>' + pct(t.rate) + '</b> of your pay is saved or spare</li>');
+    var spend = t.exp - t.savings;
+    if (t.inc > 0 && spend > 0) facts.push('<li><b>' + pct(spend / t.inc) + '</b> goes on bills and big expenses</li>');
+    if (t.sub > 0) facts.push('<li><b>' + fmt(t.sub * 12) + '</b> a year goes on subscriptions</li>');
+    $('#facts').innerHTML = facts.join('');
+  }
+
+  function renderMini(t) {
+    var segs = segments(t);
+    var total = sum(segs.map(function (s) { return s.value; }));
+    $('#miniStrip').innerHTML = total ? segs.map(function (s) {
+      return '<i class="' + (s.left ? 'left' : '') + '" style="flex:' + (s.value / total * 1000).toFixed(2) + ' 1 0;' +
+             (s.left ? '' : 'background:' + s.color) + '"></i>';
+    }).join('') : '';
+    var ml = $('#miniLeft');
+    if (t.inc > 0 || t.out > 0) {
+      ml.innerHTML = t.left >= 0
+        ? '<b>' + fmt(t.left) + '</b> left over each month'
+        : '<b class="neg">' + fmt(-t.left) + '</b> short each month';
+    } else { ml.textContent = ''; }
+  }
+
+  function barsHTML(items, key) {
+    var max = Math.max.apply(null, items.map(function (i) { return i[key]; }));
+    return items.map(function (i) {
+      var v = i[key];
+      return '<div class="brow"><span class="bn" title="' + esc(i.n || 'Untitled') + '">' + esc(i.n || 'Untitled') +
+             '</span><span class="bt"><i style="width:' + Math.max(v / max * 100, 2) + '%;background:' + i.c +
+             '"></i></span><span class="bv">' + fmt(v, v >= 100 ? 0 : 2) + '</span></div>';
+    }).join('');
+  }
+
+  function renderCosts() {
+    var items = state.expenses.map(function (e) { return { n: e.name, m: monthly(e), c: COLORS[e.cat] || COLORS.Other }; })
+      .concat(state.subs.map(function (s) { return { n: s.name, m: monthly(s), c: COLORS.Subscriptions }; }))
+      .filter(function (i) { return i.m > 0; })
+      .sort(function (a, b) { return b.m - a.m; }).slice(0, 8);
+    $('#costBars').innerHTML = items.length ? barsHTML(items, 'm')
+      : '<p class="empty-msg">Add a bill or expense and it will show up here.</p>';
+  }
+
+  function renderSubs(t) {
+    var items = state.subs.map(function (s) { return { n: s.name, y: monthly(s) * 12, c: COLORS.Subscriptions }; })
+      .filter(function (i) { return i.y > 0; })
+      .sort(function (a, b) { return b.y - a.y; });
+    $('#subsBig').innerHTML = t.sub > 0
+      ? fmt(t.sub * 12) + ' <small>a year, ' + fmt(t.sub, 2) + ' a month</small>'
+      : '<small>Nothing added yet</small>';
+    $('#subBars').innerHTML = items.length ? barsHTML(items, 'y')
+      : '<p class="empty-msg">Subscriptions show here as a cost per year, which is usually more eye-opening than the monthly price.</p>';
+    var ins = $('#subInsight');
+    if (items.length) {
+      var top = items[0];
+      ins.innerHTML = 'Your priciest is <b>' + esc(top.n || 'Untitled') + '</b> at ' + fmt(top.y) + ' a year.' +
+        (t.inc > 0 ? ' All together, subscriptions take <b>' + pct(t.sub / t.inc) + '</b> of your pay.' : '');
+    } else { ins.textContent = ''; }
+  }
+
+  function renderProjection(t) {
+    var host = $('#proj'), cap = $('#projCap');
+    if (!(t.inc > 0 || t.out > 0)) {
+      cap.textContent = 'Money left over, building up month by month.';
+      host.innerHTML = '<p class="empty-msg">Add your income and outgoings to see how this builds up.</p>';
+      return;
+    }
+    var W = 640, H = 230, l = 6, r = 6, top = 28, bot = 30, innerH = H - top - bot;
+    var vals = Array.from({ length: 12 }, function (_, i) { return t.left * (i + 1); });
+    var hi = Math.max.apply(null, [0].concat(vals)), lo = Math.min.apply(null, [0].concat(vals));
+    var range = (hi - lo) || 1;
+    var y = function (v) { return top + innerH * (hi - v) / range; };
+    var zero = y(0), step = (W - l - r) / 12, bw = step * 0.6, now = new Date();
+    var g = '<line class="base" x1="' + l + '" x2="' + (W - r) + '" y1="' + zero + '" y2="' + zero + '"/>';
+    vals.forEach(function (v, i) {
+      var x = l + i * step + (step - bw) / 2, yy = y(v);
+      var h = Math.max(Math.abs(yy - zero), 1.5), ry = Math.min(yy, zero);
+      var mn = new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleString('en-GB', { month: 'short' });
+      g += '<rect class="' + (v >= 0 ? 'pos' : 'neg') + '" x="' + x.toFixed(1) + '" y="' + ry.toFixed(1) +
+           '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4"><title>End of ' + mn + ': ' + fmt(v) + '</title></rect>' +
+           '<text class="ax" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + mn + '</text>';
+    });
+    var last = vals[11];
+    var ly = last >= 0 ? y(last) - 8 : y(last) + 18;
+    g += '<text class="lbl" x="' + (W - r) + '" y="' + ly.toFixed(1) + '" text-anchor="end">' + fmt(last) + '</text>';
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Projected money left over across the next 12 months">' + g + '</svg>';
+    cap.textContent = t.left >= 0
+      ? 'Keep this month’s pattern and you’d have around ' + fmt(last) + ' extra in 12 months. It’s an estimate, not a forecast.'
+      : 'Keep this month’s pattern and you’d be around ' + fmt(-last) + ' short in 12 months. It’s an estimate, not a forecast.';
+  }
+
+  function renderPanelTotals(t) {
+    $('#total-income').textContent = fmt(t.inc) + ' a month';
+    $('#total-expenses').textContent = fmt(t.exp) + ' a month';
+    $('#total-subs').textContent = fmt(t.sub) + ' a month, ' + fmt(t.sub * 12) + ' a year';
+  }
+
+  function renderOutputs() {
+    var t = totals();
+    renderHero(t); renderMini(t); renderCosts(); renderSubs(t); renderProjection(t); renderPanelTotals(t);
+  }
+
+  function renderBanners() {
+    $('#sampleBanner').hidden = !state.sample;
+    $('#storageWarn').hidden = storageOk;
+  }
+  function renderFooter() {
+    var n = $('#backupNote');
+    var has = state.income.length + state.expenses.length + state.subs.length > 0 && !state.sample;
+    if (state.lastBackup) {
+      var d = new Date(state.lastBackup);
+      var days = (Date.now() - d.getTime()) / 864e5;
+      n.innerHTML = 'Last backup: ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
+        (days > 30 && has ? ' <span class="stale">(over a month ago, worth downloading a fresh one)</span>' : '') + '.';
+    } else {
+      n.innerHTML = has ? '<span class="stale">You haven’t downloaded a backup yet.</span> Use “Backup and data” now and then, in case your browser data is cleared.'
+        : 'Use “Backup and data” now and then to download a copy, in case your browser data is cleared.';
+    }
+  }
+
+  /* ---------- rendering: editable rows ---------- */
+  function makeSelect(options, value) {
+    var s = document.createElement('select');
+    options.forEach(function (o) {
+      var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; s.appendChild(op);
+    });
+    s.value = value;
+    return s;
+  }
+  function changed() { save(); renderOutputs(); renderFooter(); }
+
+  function makeRow(kind, item) {
+    var row = document.createElement('div');
+    row.className = 'row ' + kind;
+
+    var name = document.createElement('input');
+    name.type = 'text'; name.className = 'f-name'; name.value = item.name || '';
+    name.placeholder = { income: 'e.g. Salary (take-home)', expenses: 'e.g. Rent', subs: 'e.g. Streaming' }[kind];
+    name.setAttribute('aria-label', 'Name');
+
+    var money = document.createElement('div'); money.className = 'money';
+    var sym = document.createElement('span'); sym.className = 'sym'; sym.textContent = SYMBOLS[state.currency];
+    var amt = document.createElement('input');
+    amt.type = 'number'; amt.min = '0'; amt.step = '0.01'; amt.inputMode = 'decimal';
+    amt.placeholder = '0.00'; amt.value = item.amount === '' ? '' : item.amount;
+    amt.setAttribute('aria-label', 'Amount');
+    money.appendChild(sym); money.appendChild(amt);
+
+    var freq = makeSelect(Object.keys(FREQ).map(function (k) { return [k, FREQ[k].label]; }), item.freq);
+    freq.setAttribute('aria-label', 'How often');
+
+    var cat = null;
+    if (kind === 'expenses') {
+      cat = makeSelect(EXP_CATS.map(function (c) { return [c, c]; }), item.cat);
+      cat.setAttribute('aria-label', 'Group');
+    }
+
+    var mon = document.createElement('div'); mon.className = 'mon';
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'x'; del.textContent = '×';
+    del.setAttribute('aria-label', 'Remove this row'); del.title = 'Remove';
+
+    function refresh() { var m = monthly(item); mon.textContent = m ? fmt(m, 2) + ' a month' : ''; }
+    refresh();
+
+    name.addEventListener('input', function () { item.name = name.value; changed(); });
+    amt.addEventListener('input', function () {
+      var v = parseFloat(amt.value);
+      item.amount = isFinite(v) ? v : '';
+      refresh(); changed();
+    });
+    freq.addEventListener('change', function () { item.freq = freq.value; refresh(); changed(); });
+    if (cat) cat.addEventListener('change', function () { item.cat = cat.value; changed(); });
+
+    name.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); amt.focus(); } });
+    amt.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var list = state[kind], idx = list.indexOf(item);
+      if (idx === list.length - 1) addItem(kind);
+      else {
+        var names = $('#list-' + kind).querySelectorAll('.f-name');
+        if (names[idx + 1]) names[idx + 1].focus();
+      }
+    });
+
+    del.addEventListener('click', function () {
+      var list = state[kind], idx = list.indexOf(item);
+      if (idx < 0) return;
+      list.splice(idx, 1);
+      renderList(kind); changed();
+      toast('Removed ' + (item.name ? '“' + item.name + '”' : 'the row') + '.', function () {
+        state[kind].splice(Math.min(idx, state[kind].length), 0, item);
+        renderList(kind); changed();
+      });
+    });
+
+    row.appendChild(name); row.appendChild(money); row.appendChild(freq);
+    if (cat) row.appendChild(cat);
+    row.appendChild(mon); row.appendChild(del);
+    return row;
+  }
+
+  function renderList(kind) {
+    var host = $('#list-' + kind);
+    host.innerHTML = '';
+    if (!state[kind].length) {
+      var p = document.createElement('p'); p.className = 'list-empty';
+      p.textContent = 'Nothing here yet. Use the button below to add the first one.';
+      host.appendChild(p);
+    }
+    state[kind].forEach(function (it) { host.appendChild(makeRow(kind, it)); });
+  }
+  function renderPanels() { ['income', 'expenses', 'subs'].forEach(renderList); }
+
+  function addItem(kind) {
+    var it = { id: uid(), name: '', amount: '', freq: 'monthly' };
+    if (kind === 'expenses') it.cat = 'Housing';
+    state[kind].push(it);
+    renderList(kind); save(); renderOutputs(); renderFooter();
+    var names = $('#list-' + kind).querySelectorAll('.f-name');
+    if (names.length) names[names.length - 1].focus();
+  }
+
+  function renderAll() {
+    $('#currency').value = state.currency;
+    renderPanels(); renderOutputs(); renderBanners(); renderFooter();
+  }
+
+  /* ---------- backup, restore, export ---------- */
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 800);
+  }
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+
+  function exportJson() {
+    state.lastBackup = new Date().toISOString();
+    save(true); renderFooter();
+    download('monthly-picture-backup-' + stamp() + '.json', JSON.stringify(state, null, 2), 'application/json');
+    toast('Backup downloaded. Keep it somewhere safe and private.');
+  }
+  function exportCsv() {
+    var rows = [['Type', 'Name', 'Amount', 'How often', 'Group', 'Per month']];
+    state.income.forEach(function (i) { rows.push(['Income', i.name, i.amount, FREQ[i.freq].label, '', monthly(i).toFixed(2)]); });
+    state.expenses.forEach(function (i) { rows.push(['Expense', i.name, i.amount, FREQ[i.freq].label, i.cat, monthly(i).toFixed(2)]); });
+    state.subs.forEach(function (i) { rows.push(['Subscription', i.name, i.amount, FREQ[i.freq].label, '', monthly(i).toFixed(2)]); });
+    var csv = rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    download('monthly-picture-' + stamp() + '.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+  }
+
+  function handleImport(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var d = JSON.parse(reader.result);
+        if (!d || typeof d !== 'object' || !(Array.isArray(d.income) || Array.isArray(d.expenses) || Array.isArray(d.subs))) throw new Error('bad');
+        if (!confirm('Replace what’s on this page with the numbers from that backup?')) return;
+        var before = state;
+        state = normalize(d); state.sample = false;
+        save(); renderAll();
+        toast('Backup restored.', function () { state = before; save(); renderAll(); });
+      } catch (e) {
+        toast('That file doesn’t look like a backup from this page.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAll() {
+    var before = state;
+    state = blankState(before.currency);
+    save(); renderAll();
+    toast('Cleared. Add your own numbers below.', function () { state = before; save(); renderAll(); });
+    $('#entry').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /* ---------- wiring ---------- */
+  function wire() {
+    wireSync();
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-add]');
+      if (a) addItem(a.getAttribute('data-add'));
+      var m = $('#dataMenu');
+      if (m.open && !m.contains(e.target)) m.open = false;
+    });
+    function menuAction(id, fn) {
+      $(id).addEventListener('click', function () { $('#dataMenu').open = false; fn(); });
+    }
+    menuAction('#exportJson', exportJson);
+    menuAction('#exportCsv', exportCsv);
+    menuAction('#importJson', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
+    menuAction('#loadSample', function () {
+      if (!confirm('Replace what’s on this page with the sample data?')) return;
+      var before = state;
+      state = sampleState(); state.currency = before.currency;
+      save(); renderAll();
+      toast('Sample data loaded.', function () { state = before; save(); renderAll(); });
+    });
+    menuAction('#clearAll', function () {
+      if (confirm('Clear everything on this page? You can undo straight afterwards.')) clearAll();
+    });
+    $('#fileInput').addEventListener('change', function (e) { if (e.target.files[0]) handleImport(e.target.files[0]); });
+
+    $('#bannerClear').addEventListener('click', clearAll);
+    $('#bannerKeep').addEventListener('click', function () { state.sample = false; save(); renderBanners(); });
+    $('#jumpEntry').addEventListener('click', function () { $('#entry').scrollIntoView({ behavior: 'smooth' }); });
+
+    $('#currency').addEventListener('change', function (e) {
+      state.currency = e.target.value; save(); renderAll();
+    });
+    $('#themeBtn').addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      syncThemeBtn();
+    });
+  }
+  function syncThemeBtn() {
+    $('#themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
+  }
+
+  /* ---------- cloud sync (GitHub, encrypted) ---------- */
+  var SYNC_KEY = 'monthlyPicture.sync', META_KEY = 'monthlyPicture.syncMeta';
+  var FILE_PATH = 'money-data.enc.json', ITER = 250000;
+  var sync = null, meta = { sha: null, syncedAt: null };
+  var syncing = false, syncTimer = null, lastSyncAt = 0, manualRun = false;
+  var conflictDeferred = false, lastSyncError = '';
+
+  function fail(msg, code) { var e = new Error(msg); e.code = code; return e; }
+
+  function loadSyncCfg() {
+    try {
+      var c = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+      if (c && c.repo && c.token && c.pass) sync = c;
+      var m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+      if (m && typeof m === 'object') meta = { sha: m.sha || null, syncedAt: m.syncedAt || null };
+    } catch (e) {}
+  }
+  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} }
+
+  /* base64 helpers */
+  function bytesToB64(buf) {
+    var b = new Uint8Array(buf), s = '', i;
+    for (i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function b64ToBytes(str) {
+    var s = atob(str.replace(/\s/g, '')), b = new Uint8Array(s.length), i;
+    for (i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b;
+  }
+
+  /* encryption: PBKDF2 (SHA-256) to derive an AES-GCM key from the passphrase */
+  function deriveKey(pass, salt, iter) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+      .then(function (km) {
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' },
+          km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      });
+  }
+  function encryptState(obj, pass) {
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(pass, salt, ITER).then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(obj)));
+    }).then(function (ct) {
+      return JSON.stringify({
+        v: 1, kdf: 'PBKDF2-SHA256', iter: ITER,
+        salt: bytesToB64(salt), iv: bytesToB64(iv), data: bytesToB64(ct)
+      }, null, 2);
+    });
+  }
+  function decryptState(text, pass) {
+    var p;
+    try { p = JSON.parse(text); } catch (e) { return Promise.reject(fail('The cloud file couldn’t be read.', 'format')); }
+    if (!p || !p.salt || !p.iv || !p.data) return Promise.reject(fail('The cloud file isn’t in the format this page expects.', 'format'));
+    var iter = Math.min(Math.max(parseInt(p.iter, 10) || ITER, 100000), 1000000);
+    return deriveKey(pass, b64ToBytes(p.salt), iter).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(p.iv) }, k, b64ToBytes(p.data));
+    }).then(function (buf) {
+      return JSON.parse(new TextDecoder().decode(buf));
+    }, function () { throw fail('wrong passphrase', 'wrongpass'); });
+  }
+
+  /* GitHub contents API */
+  function gh(method, path, body) {
+    var headers = {
+      'Authorization': 'Bearer ' + sync.token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch('https://api.github.com/repos/' + sync.repo + path, {
+      method: method, headers: headers, cache: 'no-store', body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        return { status: r.status, ok: r.ok, json: j };
+      });
+    });
+  }
+  function authError() { return fail('GitHub didn’t accept the access token. It may have expired or been removed.', 'auth'); }
+  function fetchRemote() {
+    return gh('GET', '/contents/' + FILE_PATH).then(function (r) {
+      if (r.status === 404) return null;
+      if (r.status === 401) throw authError();
+      if (r.status === 403) throw fail('GitHub refused the request. Check the token’s permissions, or try again in a few minutes.', 'forbidden');
+      if (!r.ok || !r.json || !r.json.content) throw fail('GitHub sent back something unexpected (status ' + r.status + ').', 'http');
+      return { sha: r.json.sha, text: atob(r.json.content.replace(/\s/g, '')) };
+    });
+  }
+  function pushRemote(snap, sha) {
+    return encryptState(snap, sync.pass).then(function (text) {
+      var body = { message: 'Update', content: btoa(text) };
+      if (sha) body.sha = sha;
+      return gh('PUT', '/contents/' + FILE_PATH, body);
+    }).then(function (r) {
+      if (r.status === 409 || r.status === 422) throw fail('The cloud copy changed while saving.', 'conflict');
+      if (r.status === 401) throw authError();
+      if (r.status === 403 || r.status === 404) throw fail('GitHub wouldn’t let this page save to the repository. Check that the token has “Contents: Read and write” for that repository.', 'forbidden');
+      if (!r.ok || !r.json || !r.json.content) throw fail('GitHub couldn’t save the file (status ' + r.status + ').', 'http');
+      return r.json.content.sha;
+    });
+  }
+
+  /* sync logic */
+  function snapshot() {
+    return { v: 1, currency: state.currency, income: state.income, expenses: state.expenses, subs: state.subs, updatedAt: state.updatedAt };
+  }
+  function isPristine(st) {
+    return st.sample || !st.income.concat(st.expenses, st.subs).some(function (i) { return monthly(i) > 0; });
+  }
+  function pushLocal(sha) {
+    if (!state.updatedAt) { state.updatedAt = new Date().toISOString(); persistLocal(); }
+    var snap = snapshot();
+    return pushRemote(snap, sha).then(function (newSha) {
+      meta = { sha: newSha, syncedAt: snap.updatedAt }; saveMeta();
+    });
+  }
+  function adopt(rs, sha) {
+    var before = state, keepBackup = state.lastBackup;
+    state = rs; state.sample = false; state.lastBackup = keepBackup;
+    persistLocal();
+    meta = { sha: sha, syncedAt: rs.updatedAt }; saveMeta();
+    renderAll();
+    if (!isPristine(before)) {
+      toast('Updated from your other device.', function () { state = before; save(); renderAll(); });
+    }
+  }
+  function describe(st) {
+    var t = totals(st);
+    var when = st.updatedAt ? new Date(st.updatedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'at an unknown time';
+    return fmt(t.inc) + ' in and ' + fmt(t.out) + ' out each month. Last changed ' + when + '.';
+  }
+  function ask(rs) {
+    var d = $('#conflictDlg');
+    $('#cmpLocal').textContent = describe(state);
+    $('#cmpCloud').textContent = describe(rs);
+    return new Promise(function (resolve) {
+      function done(v) { d.oncancel = null; if (d.open) d.close(); resolve(v); }
+      $('#cfLocal').onclick = function () { done('local'); };
+      $('#cfCloud').onclick = function () { done('cloud'); };
+      $('#cfLater').onclick = function () { done('later'); };
+      d.oncancel = function (e) { e.preventDefault(); done('later'); };
+      d.showModal();
+    });
+  }
+  function resolveConflict(rs, sha) {
+    var later = fail('Two versions need a decision. Tap here to choose between this device and the cloud copy.', 'later');
+    if (conflictDeferred && !manualRun) return Promise.reject(later);
+    conflictDeferred = false;
+    return ask(rs).then(function (choice) {
+      if (choice === 'local') return pushLocal(sha);
+      if (choice === 'cloud') return adopt(rs, sha);
+      conflictDeferred = true;
+      throw later;
+    });
+  }
+  function runSyncOnce() {
+    return fetchRemote().then(function (remote) {
+      var dirty = !!state.updatedAt && (!meta.syncedAt || state.updatedAt > meta.syncedAt);
+      if (!remote) return (isPristine(state) && !meta.sha) ? null : pushLocal(null);
+      if (meta.sha && remote.sha === meta.sha) return dirty ? pushLocal(remote.sha) : null;
+      return decryptState(remote.text, sync.pass).then(function (raw) {
+        var rs = normalize(raw);
+        if (!rs.updatedAt) rs.updatedAt = new Date().toISOString();
+        if (!meta.sha) return isPristine(state) ? adopt(rs, remote.sha) : resolveConflict(rs, remote.sha);
+        return dirty ? resolveConflict(rs, remote.sha) : adopt(rs, remote.sha);
+      });
+    });
+  }
+  function runSync(attempt) {
+    return runSyncOnce().catch(function (e) {
+      if (e && e.code === 'conflict' && attempt < 2) return runSync(attempt + 1);
+      throw e;
+    });
+  }
+  function syncError(e) {
+    var m = (e && e.message) || 'Something went wrong.';
+    if (e && e.code === 'wrongpass') m = 'The passphrase doesn’t match the one used for the cloud copy. Disconnect this device and connect again with the right passphrase.';
+    else if (e instanceof TypeError) m = 'Can’t reach GitHub. Your numbers are safe on this device and will sync when you’re back online.';
+    lastSyncError = m;
+    setStatus('bad', 'Not synced');
+  }
+  function syncNow(manual) {
+    if (!sync) return Promise.resolve();
+    if (!(window.crypto && crypto.subtle)) {
+      lastSyncError = 'This browser won’t allow encryption on this page. Open it from your https address.';
+      setStatus('bad', 'Not synced'); return Promise.resolve();
+    }
+    if (syncing) return Promise.resolve();
+    clearTimeout(syncTimer);
+    syncing = true; manualRun = manual === true; setStatus('busy');
+    var failed = false;
+    return runSync(0).then(function () { lastSyncError = ''; setStatus('ok'); }, function (e) { failed = true; syncError(e); })
+      .then(function () {
+        syncing = false; manualRun = false; lastSyncAt = Date.now();
+        if (!failed && sync && state.updatedAt && meta.syncedAt && state.updatedAt > meta.syncedAt) scheduleSync(600);
+      });
+  }
+  function scheduleSync(ms) {
+    if (!sync) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { syncNow(); }, ms == null ? 2500 : ms);
+  }
+
+  /* sync dialog */
+  function syMsg(text, cls) { var m = $('#syMsg'); m.textContent = text; m.className = 'dlg-msg' + (cls ? ' ' + cls : ''); }
+  function showSyncState() {
+    $('#syForm').hidden = !!sync; $('#syConnected').hidden = !sync;
+    $('#syActionsForm').hidden = !!sync; $('#syActionsOn').hidden = !sync;
+    if (sync) $('#syRepoName').textContent = sync.repo;
+  }
+  function openSyncDlg() {
+    var d = $('#syncDlg');
+    showSyncState();
+    if (!sync) { $('#syRepo').value = ''; $('#syToken').value = ''; $('#syPass').value = ''; syMsg(''); }
+    else if (lastSyncError) syMsg(lastSyncError, 'bad');
+    else syMsg('');
+    if (!d.open) d.showModal();
+  }
+  function connect() {
+    var repo = $('#syRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+    var token = $('#syToken').value.trim(), pass = $('#syPass').value;
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return syMsg('Enter the repository as yourname/repo-name.', 'bad');
+    if (!token) return syMsg('Paste in your access token.', 'bad');
+    if (pass.length < 8) return syMsg('Choose a passphrase of at least 8 characters.', 'bad');
+    if (!(window.crypto && crypto.subtle)) return syMsg('This browser won’t allow encryption here. Open the page from your https address instead of a local file.', 'bad');
+    syMsg('Checking the repository…');
+    var prev = sync;
+    sync = { repo: repo, token: token, pass: pass };
+    gh('GET', '').then(function (r) {
+      if (r.status === 401) throw fail('GitHub didn’t accept that token. Check you copied all of it.', 'auth');
+      if (r.status === 404) throw fail('Can’t find that repository with this token. Check the name, and that the token was given access to this repository.', 'nf');
+      if (!r.ok) throw fail('GitHub sent back an error (status ' + r.status + ').', 'http');
+      if (r.json && r.json.private === false) throw fail('That repository is public. Make it private on GitHub first, then try again.', 'public');
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) { throw fail('This browser won’t let the page store the connection.', 'storage'); }
+      meta = { sha: null, syncedAt: null }; saveMeta();
+      lastSyncError = ''; conflictDeferred = false;
+      showSyncState();
+      syMsg('Connected. Doing the first sync…');
+      return syncNow(true);
+    }).then(function () {
+      if (!sync) return;
+      if (lastSyncError) syMsg(lastSyncError, 'bad'); else syMsg('All synced. Changes now sync automatically.', 'ok');
+    }).catch(function (e) {
+      if (!localStorage.getItem(SYNC_KEY)) sync = prev;
+      syMsg(e instanceof TypeError ? 'Can’t reach GitHub. Check your connection.' : e.message, 'bad');
+      showSyncState();
+    });
+  }
+  function disconnect() {
+    clearTimeout(syncTimer);
+    sync = null; meta = { sha: null, syncedAt: null }; lastSyncError = ''; conflictDeferred = false;
+    try { localStorage.removeItem(SYNC_KEY); localStorage.removeItem(META_KEY); } catch (e) {}
+    setStatus('local');
+    $('#syncDlg').close();
+    toast('This device is disconnected. Your numbers stay here and in the cloud.');
+  }
+  function wireSync() {
+    $('#openSync').addEventListener('click', function () { $('#dataMenu').open = false; openSyncDlg(); });
+    $('#status').addEventListener('click', openSyncDlg);
+    $('#syCancel').addEventListener('click', function () { $('#syncDlg').close(); });
+    $('#syClose').addEventListener('click', function () { $('#syncDlg').close(); });
+    $('#syConnect').addEventListener('click', connect);
+    $('#syPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') connect(); });
+    $('#syDisconnect').addEventListener('click', disconnect);
+    $('#sySyncNow').addEventListener('click', function () {
+      syMsg('Syncing…');
+      syncNow(true).then(function () {
+        if (lastSyncError) syMsg(lastSyncError, 'bad'); else syMsg('All synced.', 'ok');
+      });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!sync) return;
+      if (document.hidden) { if (syncTimer) syncNow(); }
+      else if (Date.now() - lastSyncAt > 15000) syncNow();
+    });
+    window.addEventListener('online', function () { if (sync) syncNow(); });
+  }
+
+  /* ---------- start ---------- */
+  function init() {
+    testStorage();
+    var loaded = null;
+    if (storageOk) {
+      var raw = null;
+      try {
+        raw = localStorage.getItem(KEY);
+        if (raw) loaded = normalize(JSON.parse(raw));
+      } catch (e) {
+        try { if (raw) localStorage.setItem(KEY + '.unreadable', raw); } catch (e2) {}
+        loaded = null;
+      }
+    }
+    state = loaded || sampleState();
+    document.body.classList.add('intro');
+    setTimeout(function () { document.body.classList.remove('intro'); }, 1400);
+    syncThemeBtn();
+    if (storageOk) loadSyncCfg();
+    wire();
+    renderAll();
+    if (!storageOk) setStatus('bad');
+    else if (sync) { setStatus('pending'); syncNow(); }
+    else if (loaded) setStatus('local');
+  }
+  init();
+})();
+</script>
+</body>
+</html>
