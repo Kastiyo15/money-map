@@ -534,7 +534,7 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
 .tabbar a .ic { width: 22px; height: 22px; }
 .tabbar a.active { color: var(--accent-1); background: rgba(212, 175, 103, .12); }
 .plan-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s4); align-items: start; }
-.plan-layout #entry { margin-top: 0; }
+.plan-layout #entry { margin-top: 0; min-width: 0; }
 .live { position: sticky; top: var(--s6); z-index: 5; padding: var(--s5); border-radius: var(--r-lg); background: var(--surface-hero); border: 1px solid rgba(229, 202, 133, .26); color: #F5F4ED; box-shadow: inset 0 1px 0 rgba(242, 223, 167, .16), var(--shadow-2); }
 .live-k { font-size: var(--fs-sm); font-weight: 600; color: #E5CA85; }
 .live-v { margin-top: var(--s1); font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #E5CA85; background: var(--g-gold-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
@@ -559,19 +559,19 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
 .crow:hover, .crow:active { background: var(--surface-hover); }
 .crow-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .crow-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.crow-sub { font-size: var(--fs-xs); color: var(--tx-3); }
+.crow-sub { font-size: var(--fs-xs); color: var(--tx-3); overflow-wrap: anywhere; }
 .crow.has-err .crow-sub { color: #EC9B9B; }
 .crow-v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .crow-v small { display: block; font-size: 12px; font-weight: 500; color: var(--tx-3); }
 @media (max-width: 1100px) {
-  .plan-layout { grid-template-columns: 1fr; }
+  .plan-layout { grid-template-columns: minmax(0, 1fr); }
   .live { order: -1; padding: var(--s3) var(--s4); }
   .live-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
   .live-v { font-size: 24px; margin: 0; }
   .live-bar { margin: var(--s2) 0 0; }
   .live-rows, .live-foot { display: none; }
 }
-@media (max-width: 820px) { .settings { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .settings { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
   dialog.sheet { margin: auto 0 0; width: 100%; max-width: none; max-height: 92vh; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px)); }
   .set > select, .set > .btn { align-self: stretch; max-width: none; }
@@ -635,8 +635,8 @@ details.how li { margin-bottom: var(--s2); } details.how b { color: var(--tx); f
 input[type=date] { min-width: 0; }
 input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .85; filter: invert(.75) sepia(.6) saturate(2.5) hue-rotate(5deg); }
 :root[data-theme="light"] input[type=date]::-webkit-calendar-picker-indicator { filter: none; }
-@media (max-width: 1100px) { .nw-grid { grid-template-columns: 1fr; } }
-@media (max-width: 720px) { .goal-grid { grid-template-columns: 1fr; } .bal-row { grid-template-columns: 1fr; } .tabbar a { font-size: 11px; } .tabbar a span { white-space: nowrap; } }
+@media (max-width: 1100px) { .nw-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .goal-grid { grid-template-columns: minmax(0, 1fr); } .bal-row { grid-template-columns: 1fr; } .tabbar a { font-size: 11px; } .tabbar a span { white-space: nowrap; } }
 
 /* ---------- 21. Pay deductions and insights ---------- */
 .tb-set { display: none; }
@@ -672,18 +672,21 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
 .wi-result .live-v { font-size: 32px; }
 .wi-delta { margin-top: var(--s2); font-size: var(--fs-sm); color: #C9D6CD; } .wi-delta b { font-variant-numeric: tabular-nums; } .wi-delta .wi-up { color: #65D6A0; } .wi-delta .wi-down { color: #F2A1A1; }
 @media (max-width: 1000px) { .tb-set { display: grid; flex: none; } .topbar .status { max-width: 44%; } }
-@media (max-width: 820px) { .wi { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .wi { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .htable { grid-template-columns: minmax(60px, 1fr) repeat(2, auto); } .htable > :nth-child(5n+2), .htable > :nth-child(5n+3) { display: none; } }
+
+:root[data-theme="light"] .badge-warn, :root[data-theme="light"] .goal-warn, :root[data-theme="light"] .tgt-s.bad, :root[data-theme="light"] .crow.has-err .crow-sub, :root[data-theme="light"] .live-note { color: var(--neg); }
+:root[data-theme="light"] .badge-warn { border-color: rgba(176, 65, 63, .45); }
 
 /* ---------- 18. Responsive ---------- */
 @media (max-width: 1280px) {
-  .grid-2 { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 @container summary (max-width: 700px) {
   .hero { grid-template-columns: 1fr; grid-template-areas: "main" "plan" "bar"; gap: var(--s5); }
 }
 @media (max-width: 1100px) {
-  .grid-2.even { grid-template-columns: 1fr; }
+  .grid-2.even { grid-template-columns: minmax(0, 1fr); }
   .main { padding: var(--s7) var(--s6) var(--s9); }
 }
 @media (max-width: 1000px) {
@@ -893,7 +896,7 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
       <section class="card set"><div class="set-h"><h2>Currency symbol</h2><p class="cap">Changes the symbol shown next to amounts. It doesn’t convert any values.</p></div>
         <select class="sel" id="currency" aria-label="Currency symbol"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></section>
       <section class="card set wide"><div class="set-h"><h2>Privacy</h2><p class="cap">Your numbers are stored in this browser. Sync, if you turn it on, only ever sends encrypted data to your private GitHub repository. Nothing else leaves the device.</p></div>
-        <a class="btn ghost" href="#selftest" target="_blank" rel="noopener">Run the self-test</a></section>
+        <p class="dlg-hint" id="appVersion"></p><a class="btn ghost" href="#selftest" target="_blank" rel="noopener">Run the self-test</a></section>
       <section class="card set wide danger-zone"><div class="set-h"><h2>Danger zone</h2><p class="cap">These replace your numbers. A copy is always kept under Earlier versions first, and you can undo straight afterwards.</p></div>
         <div class="set-actions"><button class="btn danger" id="loadSample" type="button">Load sample data</button><button class="btn danger" id="clearAll" type="button">Clear everything</button></div></section>
     </div>
@@ -1074,6 +1077,7 @@ var MP = (function () {
   'use strict';
 
   var SCHEMA = 2;                       // data format version written by this page
+  var VERSION = '1.0, December 2026';
   var APP_ID = 'monthly-picture';
   var MAX_AMOUNT_PENCE = 1000000000;    // 10,000,000.00
   var MAX_NAME = 80;
@@ -1089,7 +1093,7 @@ var MP = (function () {
     yearly:      { label: 'Every year',     perYear: 1 }
   };
   var LOCAL_ONLY = ['sample', 'lastBackup'];                         // never leave this device
-  var COMPARE_SKIP = ['sample', 'lastBackup', 'updatedAt', 'schemaVersion'];
+  var COMPARE_SKIP = ['sample', 'lastBackup', 'updatedAt', 'schemaVersion', 'history'];   // history is merged by month, never compared
 
   /* ---------- small helpers ---------- */
   function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
@@ -1316,6 +1320,13 @@ var MP = (function () {
   }
   /* One record per calendar month you use the app. Only the current month's record is ever updated;
      past months are never changed, and months you didn't use the app are simply absent. */
+  /* Combine two monthly histories without losing any month. Where both have a month, the first wins. */
+  function mergeHistory(primary, secondary) {
+    var by = {};
+    (secondary || []).forEach(function (h) { if (isObj(h) && h.month) by[h.month] = h; });
+    (primary || []).forEach(function (h) { if (isObj(h) && h.month) by[h.month] = h; });
+    return Object.keys(by).sort().map(function (k) { return clone(by[k]); });
+  }
   function recordHistory(st, todayISO) {
     if (isPristine(st) || !parseISO(todayISO)) return false;
     var t = totals(st), month = todayISO.slice(0, 7);
@@ -1564,12 +1575,15 @@ var MP = (function () {
         if (isNewer(res.data)) throw E('newer', 'The cloud copy was saved by a newer version of the app. Update this page on this device. Nothing has been changed.');
         if (!hasLists(res.data)) throw E('format', 'The cloud file isn’t in a format this app understands. Nothing has been changed.');
         st.salt = res.salt; st.saltIter = res.iter;
-        return normState(res.data);
+        var ns = normState(res.data); st.remoteHistory = ns.history;
+        return ns;
       });
     }
     function encryptLocal(state) {
       var reuse = st.salt && st.saltIter === ITER ? st.salt : null;
-      return encrypt(cloudPayload(state), cfg().pass, { iter: ITER, salt: reuse }).then(function (r) {
+      var payload = cloudPayload(state);
+      if (st.remoteHistory) payload.history = mergeHistory(payload.history, st.remoteHistory);
+      return encrypt(payload, cfg().pass, { iter: ITER, salt: reuse }).then(function (r) {
         st.salt = r.salt; st.saltIter = ITER; return r.text;
       });
     }
@@ -1585,6 +1599,7 @@ var MP = (function () {
       var now = d.getLocal();
       if (expectRev !== null && now.rev !== expectRev) throw E('changed', 'Your numbers changed during sync.');
       if (!isPristine(now.state)) d.snapshot('Before updating from the cloud copy', now.state);
+      rs = Object.assign({}, rs, { history: mergeHistory(rs.history, now.state.history) });
       var rev = d.applyRemote(rs, message);
       setBase(sha, rev, compareKey(d.getLocal().state));
       return 'pulled';
@@ -1718,10 +1733,10 @@ var MP = (function () {
   }
 
   return {
-    SCHEMA: SCHEMA, APP_ID: APP_ID, KINDS: KINDS, EXP_CATS: EXP_CATS, FREQ: FREQ, MAX_NAME: MAX_NAME, LOCAL_ONLY: LOCAL_ONLY,
+    SCHEMA: SCHEMA, VERSION: VERSION, APP_ID: APP_ID, KINDS: KINDS, EXP_CATS: EXP_CATS, FREQ: FREQ, MAX_NAME: MAX_NAME, LOCAL_ONLY: LOCAL_ONLY,
     isObj: isObj, clone: clone, canonical: canonical, strip: strip, compareKey: compareKey, hasLists: hasLists, isNewer: isNewer, newId: newId,
     parseAmount: parseAmount, line: line, groupOf: groupOf, totals: totals,
-    DED_CATS: DED_CATS, recordHistory: recordHistory, cashflow: cashflow, normTargets: normTargets,
+    DED_CATS: DED_CATS, recordHistory: recordHistory, mergeHistory: mergeHistory, cashflow: cashflow, normTargets: normTargets,
     parseISO: parseISO, nextDue: nextDue, upcoming: upcoming, ACCOUNT_TYPES: ACCOUNT_TYPES, acctKind: acctKind, balanceAt: balanceAt,
     netWorth: netWorth, netWorthSeries: netWorthSeries, goalStatus: goalStatus, normGoal: normGoal, normAccount: normAccount,
     normItem: normItem, normState: normState, isPristine: isPristine, cloudPayload: cloudPayload,
@@ -2063,9 +2078,16 @@ var MP = (function () {
     $('#total-expenses').innerHTML = '<b>' + esc(fmt(t.exp)) + '</b> a month on average';
     $('#total-subs').innerHTML = '<b>' + esc(fmt(t.sub)) + '</b> a month on average, ' + esc(fmt(t.subA)) + ' a year';
   }
+  /* Only the view on screen is redrawn after a change; the others are drawn when you open them. */
+  function currentView() { var v = 'overview'; ['overview', 'plan', 'goals', 'networth', 'insights', 'settings'].forEach(function (x) { var el = $('#view-' + x); if (el && !el.hidden) v = x; }); return v; }
   function renderOutputs() {
-    var t = MP.totals(state);
-    renderLede(t); renderKpis(t); renderAlloc(t); renderCosts(); renderSubs(t); renderProjection(); renderPanelTotals(t); renderLive(t); renderUpcoming(); renderGoals(); renderNetWorth(); renderDeductions(t); renderInsights(t);
+    var t = MP.totals(state), v = currentView();
+    renderLede(t); renderPanelTotals(t);
+    if (v === 'overview') { renderKpis(t); renderAlloc(t); renderCosts(); renderSubs(t); renderProjection(); renderUpcoming(); renderGoals(); }
+    else if (v === 'plan') { renderLive(t); renderDeductions(t); }
+    else if (v === 'goals') renderGoals();
+    else if (v === 'networth') renderNetWorth();
+    else if (v === 'insights') renderInsights(t);
   }
 
   function renderBanners() {
@@ -2093,6 +2115,7 @@ var MP = (function () {
     $('#setSyncState').textContent = on ? 'Connected to ' + cfg.repo + '. ' + (cfg.pass ? 'The passphrase is remembered on this device.' : 'You’ll be asked for the passphrase once per session.')
       : 'Not set up. Sync keeps your phone and computer in step, with everything encrypted before it leaves the device.';
     $('#setSyncBtn').textContent = on ? 'Manage sync' : 'Set up sync';
+    $('#appVersion').textContent = 'Version ' + MP.VERSION + '. Check this matches on every device you use.';
     $('#themeDark').setAttribute('aria-pressed', String(dark)); $('#themeLight').setAttribute('aria-pressed', String(!dark));
     if (state) $('#currency').value = cur();
   }
@@ -2912,9 +2935,7 @@ var MP = (function () {
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (v === 'overview') renderProjection();
-    if (v === 'networth') renderNwChart(MP.netWorthSeries(state));
-    if (v === 'insights') renderInsights(MP.totals(state));
+    renderOutputs();
     window.scrollTo(0, 0);
     if (focus) { var h = $('#view-' + v + ' h1'); if (h) h.focus({ preventScroll: true }); }
   }
@@ -3144,7 +3165,7 @@ var MP = (function () {
       if (e.key === K.sync) { loadCfg(); setStatus(syncOn() ? 'pending' : 'local'); }
     });
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!$('#view-overview').hidden) renderProjection(); if (!$('#view-networth').hidden) renderNwChart(MP.netWorthSeries(state)); if (!$('#view-insights').hidden) renderInsights(MP.totals(state)); }, 150); });
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(renderOutputs, 150); });
     wireTips();
   }
 
@@ -3563,11 +3584,25 @@ var MP = (function () {
     eq(MP.canonical(MP.normState(MP.clone(s))), MP.canonical(s));
   });
 
+  test('Sync', 'Monthly history from both devices is merged, never lost or treated as a conflict', function () {
+    var gh = mockGitHub(), A = device(gh, stateWith(2800)), B = device(gh);
+    return A.engine.run(true).then(function () { return B.engine.run(true); }).then(function () {
+      A.state.history = [{ month: '2026-11', inc: 1, left: 1 }]; A.rev += 1;
+      B.state.history = [{ month: '2026-12', inc: 2, left: 2 }]; B.rev += 1;
+      B.edit(function (s) { s.income[0].amount = 2900; });
+      return B.engine.run(true);
+    }).then(function () { return A.engine.run(true); }).then(function () {
+      eq(A.asked + B.asked, 0, 'no conflict prompts'); eq(A.amount(), 2900);
+      eq(A.state.history.map(function (h) { return h.month; }).join(','), '2026-11,2026-12', 'both months kept');
+      return gh.read();
+    }).then(function (d) { ok(d.history.some(function (h) { return h.month === '2026-12'; }), 'cloud has December'); });
+  });
+
   /* ---------- runner ---------- */
   function run() {
     document.title = 'Self-test: My monthly picture';
     document.body.className = 'selftest';
-    document.body.innerHTML = '<main class="main st-main"><div class="wrap"><div class="page-h"><div><h1>Self-test</h1><p class="lede">Runs in memory against a simulated GitHub. Your saved numbers and sync settings are not read or changed.</p></div></div><div class="card"><div id="stSummary" class="st-summary">Running…</div><div id="stOut"></div></div></div></main>';
+    document.body.innerHTML = '<main class="main st-main"><div class="wrap"><div class="page-h"><div><h1>Self-test</h1><p class="lede">Version ' + MP.VERSION + '. Runs in memory against a simulated GitHub. Your saved numbers and sync settings are not read or changed.</p></div></div><div class="card"><div id="stSummary" class="st-summary">Running…</div><div id="stOut"></div></div></div></main>';
     var out = document.getElementById('stOut'), results = [], i = 0, started = Date.now();
     function next() {
       if (i >= tests.length) {
