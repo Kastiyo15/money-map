@@ -397,6 +397,7 @@ button { font: inherit; color: inherit; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-top: var(--s3); font-size: var(--fs-xs); color: var(--tx-3); }
 .chart-legend span { display: inline-flex; align-items: center; gap: var(--s2); }
 .chart-legend i { width: 18px; height: 0; border-top: 2px dashed var(--accent-2); }
+.chart-legend i.lg-bar { width: 10px; height: 10px; border: 0; background: linear-gradient(0deg, #27875A, #65D6A0); }
 .chart-legend.neg i { border-top-color: var(--neg); }
 
 /* ---------- 13. Grids ---------- */
@@ -435,8 +436,8 @@ input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
 .rowhead, .row { display: grid; gap: var(--s2); align-items: center; }
 .rowhead { padding: 0 2px var(--s2); border-bottom: 1px solid var(--line-strong); font-size: var(--fs-xs); font-weight: 600; color: var(--tx-3); }
 .rowhead span { padding: 0 12px; } .rowhead .r { text-align: right; }
-.income, .subs { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) 150px 136px 40px; }
-.expenses { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 150px 136px 40px; }
+.subs { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) 150px 136px 40px; }
+.income, .expenses, .deductions { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 150px 136px 40px; }
 .row { padding: var(--s2) 2px; border-bottom: 1px solid var(--line); transition: background var(--t) var(--ease); }
 .row:hover { background: var(--surface-hover); }
 .money { position: relative; }
@@ -637,6 +638,43 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
 @media (max-width: 1100px) { .nw-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .goal-grid { grid-template-columns: 1fr; } .bal-row { grid-template-columns: 1fr; } .tabbar a { font-size: 11px; } .tabbar a span { white-space: nowrap; } }
 
+/* ---------- 21. Pay deductions and insights ---------- */
+.tb-set { display: none; }
+.ded-sum { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunken); font-size: var(--fs-sm); color: var(--tx-2); }
+.ded-sum b { color: var(--tx); font-variant-numeric: tabular-nums; } .ded-sum .btn { margin-top: var(--s2); }
+.ded-sum:empty { display: none; }
+.ded-move { margin-bottom: var(--s4); }
+.mv-list { list-style: none; margin: var(--s4) 0; padding: 0; border-top: 1px solid var(--line); }
+.mv-list li { display: flex; justify-content: space-between; gap: var(--s3); padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.mv-list b { font-variant-numeric: tabular-nums; } .mv-list span { color: var(--tx-3); }
+.ins-row { margin-top: var(--s4); }
+.htable { display: grid; grid-template-columns: minmax(70px, 1fr) repeat(4, minmax(0, auto)); column-gap: var(--s4); margin-top: var(--s4); font-size: var(--fs-sm); }
+.htable > * { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.htable > .h { font-size: var(--fs-xs); font-weight: 600; color: var(--tx-3); border-bottom-color: var(--line-strong); }
+.htable > :nth-child(5n+1) { text-align: left; } .htable .pos { color: var(--pos); } .htable .neg { color: var(--neg); } .htable .gold { color: var(--accent-1); font-weight: 600; }
+.tgt { padding: var(--s3) 0; border-bottom: 1px solid var(--line); } .tgt:last-child { border-bottom: 0; }
+.tgt-h { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-sm); } .tgt-h b { font-variant-numeric: tabular-nums; }
+.tgt .meter { position: relative; overflow: visible; }
+.tmark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tx); }
+.tgt-s { margin-top: 6px; font-size: var(--fs-xs); color: var(--tx-3); } .tgt-s.ok { color: var(--pos); } .tgt-s.bad { color: #EC9B9B; }
+.cf-note { margin-top: var(--s4); display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s3); }
+.cf-note > div { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunken); font-size: var(--fs-sm); color: var(--tx-2); }
+.cf-note b { display: block; margin-bottom: 2px; color: var(--tx); font-size: var(--fs-xs); }
+.wi { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.fld > .wi-range { display: flex; align-items: center; gap: var(--s3); margin-bottom: 0; }
+.wi-range input { flex: 1; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--gold); }
+.wi-range output { min-width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wi-l { margin-top: var(--s5); }
+.wi-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 var(--s4); max-height: 280px; overflow-y: auto; }
+.wi-list .chk { margin-top: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wi-list em { font-style: normal; color: var(--tx-3); font-variant-numeric: tabular-nums; }
+.wi-result { padding: var(--s5); border-radius: var(--r-lg); background: var(--surface-hero); border: 1px solid rgba(229, 202, 133, .26); color: #F5F4ED; }
+.wi-result .live-v { font-size: 32px; }
+.wi-delta { margin-top: var(--s2); font-size: var(--fs-sm); color: #C9D6CD; } .wi-delta b { font-variant-numeric: tabular-nums; } .wi-delta .wi-up { color: #65D6A0; } .wi-delta .wi-down { color: #F2A1A1; }
+@media (max-width: 1000px) { .tb-set { display: grid; flex: none; } .topbar .status { max-width: 44%; } }
+@media (max-width: 820px) { .wi { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .htable { grid-template-columns: minmax(60px, 1fr) repeat(2, auto); } .htable > :nth-child(5n+2), .htable > :nth-child(5n+3) { display: none; } }
+
 /* ---------- 18. Responsive ---------- */
 @media (max-width: 1280px) {
   .grid-2 { grid-template-columns: 1fr; }
@@ -707,11 +745,11 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgGold" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#92702F"/><stop offset=".5" stop-color="#D4AF67"/><stop offset="1" stop-color="#F2DFA7"/></linearGradient><linearGradient id="lgEm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27875A"/><stop offset="1" stop-color="#65D6A0"/></linearGradient></defs><rect x="3.5" y="12" width="4" height="8.5" rx="1" fill="url(#lgEm)" opacity=".75"/><rect x="10" y="8" width="4" height="12.5" rx="1" fill="url(#lgEm)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="url(#lgGold)"/></svg></span>
     <span class="brand-name">My monthly picture<small>Personal finance plan</small></span>
   </div>
-  <nav class="nav" aria-label="Sections"><a href="#overview" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></a><a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>Plan</span></a><a href="#goals" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Goals</span></a><a href="#networth" data-view="networth"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Net worth</span></a><a href="#settings" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></a></nav>
+  <nav class="nav" aria-label="Sections"><a href="#overview" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></a><a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>Plan</span></a><a href="#goals" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Goals</span></a><a href="#networth" data-view="networth"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Net worth</span></a><a href="#insights" data-view="insights"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg><span>Insights</span></a><a href="#settings" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></a></nav>
   <div class="side-foot"><button class="js-status status" id="status" type="button">Saves as you type</button></div>
 </aside>
-<header class="topbar"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgGold2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#92702F"/><stop offset=".5" stop-color="#D4AF67"/><stop offset="1" stop-color="#F2DFA7"/></linearGradient><linearGradient id="lgEm2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27875A"/><stop offset="1" stop-color="#65D6A0"/></linearGradient></defs><rect x="3.5" y="12" width="4" height="8.5" rx="1" fill="url(#lgEm2)" opacity=".75"/><rect x="10" y="8" width="4" height="12.5" rx="1" fill="url(#lgEm2)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="url(#lgGold2)"/></svg></span><span class="tb-title">My monthly picture</span><button class="js-status status" type="button">Saves as you type</button></header>
-<nav class="tabbar" aria-label="Sections"><a href="#overview" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></a><a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>Plan</span></a><a href="#goals" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Goals</span></a><a href="#networth" data-view="networth"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Net worth</span></a><a href="#settings" data-view="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Settings</span></a></nav>
+<header class="topbar"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lgGold2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#92702F"/><stop offset=".5" stop-color="#D4AF67"/><stop offset="1" stop-color="#F2DFA7"/></linearGradient><linearGradient id="lgEm2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27875A"/><stop offset="1" stop-color="#65D6A0"/></linearGradient></defs><rect x="3.5" y="12" width="4" height="8.5" rx="1" fill="url(#lgEm2)" opacity=".75"/><rect x="10" y="8" width="4" height="12.5" rx="1" fill="url(#lgEm2)"/><rect x="16.5" y="3.5" width="4" height="17" rx="1" fill="url(#lgGold2)"/></svg></span><span class="tb-title">My monthly picture</span><button class="js-status status" type="button">Saves as you type</button><a class="icon-btn tb-set" href="#settings" data-view="settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></a></header>
+<nav class="tabbar" aria-label="Sections"><a href="#overview" data-view="overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Overview</span></a><a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>Plan</span></a><a href="#goals" data-view="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Goals</span></a><a href="#networth" data-view="networth"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Net worth</span></a><a href="#insights" data-view="insights"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg><span>Insights</span></a></nav>
 
 <main class="main">
 <div class="wrap">
@@ -743,7 +781,7 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
         <div id="allocRows"></div>
       </div>
       <div class="card card--feature">
-        <div class="card-h"><div><h2>If nothing changes</h2><p class="cap" id="projCap"></p></div><span class="badge badge-proj">Projection</span></div>
+        <div class="card-h"><div><h2>Cash flow, next 12 months</h2><p class="cap" id="projCap"></p></div><span class="badge badge-proj">Forecast</span></div>
         <div class="chart" id="proj"></div>
       </div>
     </div>
@@ -774,9 +812,21 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
         </div>
         <div class="ptotal" id="total-income"></div>
       </div>
-      <div class="rowhead income"><span>Name</span><span class="r">Amount</span><span>How often</span><span>Payment date</span><span class="r">Monthly average</span><span></span></div>
+      <div class="rowhead income"><span>Name</span><span class="r">Amount</span><span>How often</span><span>Pay is</span><span>Payment date</span><span class="r">Monthly average</span><span></span></div>
       <div id="list-income"></div>
       <button class="btn add" type="button" data-add="income"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add income</button>
+    </section>
+
+    <section class="card" id="sec-deductions">
+      <div class="card-h">
+        <div><h2>Taken from your pay</h2><p class="hint">Tax, National Insurance, pension, student loan and other payroll deductions that come out before your pay reaches your account.</p></div>
+        <div class="ptotal" id="total-deductions"></div>
+      </div>
+      <div class="notice ded-move" id="dedMove" hidden><p id="dedMoveText"></p><button class="btn" id="dedMoveBtn" type="button">Review and move</button></div>
+      <p class="ded-sum" id="dedSum"></p>
+      <div class="rowhead deductions"><span>Name</span><span class="r">Amount</span><span>How often</span><span>Type</span><span>Payment date</span><span class="r">Monthly average</span><span></span></div>
+      <div id="list-deductions"></div>
+      <button class="btn add" type="button" data-add="deductions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add a deduction</button>
     </section>
 
     <section class="card" id="sec-expenses">
@@ -818,6 +868,18 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
     <div class="page-h"><div><h1 id="h-networth" tabindex="-1">Net worth</h1><p class="lede">Simple balance tracking. Record your balances now and then to build a genuine history.</p></div><div class="set-actions"><button class="btn primary" id="updBal" type="button">Update balances</button><button class="btn" id="addAcct" type="button">Add an account</button></div></div>
     <div class="nw-grid"><div class="card nw-sum" id="nwSum"></div><div class="card"><div class="card-h"><div><h2>Net worth over time</h2><p class="cap">One point for each date you recorded balances. Nothing in between is estimated.</p></div></div><div class="chart" id="nwChart"></div></div></div>
     <div class="card nw-acc"><div class="card-h"><div><h2>Accounts</h2><p class="cap">Select an account to rename it, change its type or edit its balance history.</p></div></div><div id="nwAccounts"></div></div>
+  </section>
+
+  <section class="view" id="view-insights" aria-labelledby="h-insights" hidden>
+    <div class="page-h"><div><h1 id="h-insights" tabindex="-1">Insights</h1><p class="lede">Your recorded history, the year ahead, targets and what-ifs. History only shows months the app actually recorded.</p></div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-h"><div><h2>Monthly history</h2><p class="cap" id="histCap">Your plan as it stood in each month you used the app.</p></div><span class="badge">Recorded</span></div><div class="chart" id="histChart"></div><div id="histTable"></div></div>
+      <div class="card"><div class="card-h"><div><h2>Targets</h2><p class="cap">How your monthly averages compare with the share of take-home pay you’re aiming for.</p></div><button class="btn sm" id="setTargets" type="button">Set targets</button></div><div id="targets"></div></div>
+    </div>
+    <div class="card card--feature ins-row"><div class="card-h"><div><h2>Cash flow, month by month</h2><p class="cap">Payments with a date land in their real month at their real amount. Everything else is spread evenly. A forecast, not history.</p></div><span class="badge badge-proj">Forecast</span></div><div class="chart" id="cfChart"></div><div id="cfNote"></div></div>
+    <div class="card ins-row"><div class="card-h"><div><h2>What if</h2><p class="cap">Try changes without touching your plan. Nothing here is saved.</p></div><button class="btn ghost sm" id="wiReset" type="button">Reset</button></div>
+      <div class="wi"><div class="wi-controls"><label class="fld"><span>Change in take-home pay</span><span class="wi-range"><input type="range" id="wiInc" min="-30" max="30" step="1" value="0" aria-describedby="wiIncOut"><output id="wiIncOut">0%</output></span></label>
+        <p class="fld-l wi-l">Leave out</p><div class="wi-list" id="wiList"></div></div><div class="wi-result" id="wiResult" aria-live="polite"></div></div></div>
   </section>
 
   <section class="view" id="view-settings" aria-labelledby="h-settings" hidden>
@@ -944,7 +1006,7 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
   <div class="fld"><label for="edAmt"><span>Amount</span></label><div class="money"><span class="sym" id="edSym">£</span><input id="edAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="edErr"></div><p class="row-err" id="edErr" role="status" hidden></p></div>
   <label class="fld"><span>How often</span><select id="edFreq"></select></label>
   <label class="fld"><span>Payment date (optional)</span><input id="edDue" type="date"></label>
-  <label class="fld" id="edCatWrap"><span>Group</span><select id="edCat"></select></label>
+  <label class="fld" id="edCatWrap"><span id="edCatLabel">Group</span><select id="edCat"></select></label>
   <p class="dlg-hint" id="edMon"></p>
   <div class="dlg-actions"><button class="btn primary" id="edDone" type="button">Done</button><button class="btn danger" id="edDel" type="button">Remove</button></div>
 </dialog>
@@ -982,6 +1044,21 @@ input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 
   <p class="dlg-msg bad" id="bErr" role="alert"></p>
   <div class="dlg-actions"><button class="btn primary" id="bSave" type="button">Record balances</button><button class="btn" id="bCancel" type="button">Cancel</button></div>
 </dialog>
+<dialog id="moveDlg" aria-labelledby="mvTitle">
+  <h2 id="mvTitle">Move these to “Taken from your pay”?</h2>
+  <ul class="mv-list" id="mvList"></ul>
+  <p class="dlg-lead" id="mvBody"></p>
+  <div class="dlg-actions" id="mvActions"></div>
+</dialog>
+<dialog id="tgtDlg" aria-labelledby="tgTitle">
+  <h2 id="tgTitle">Set targets</h2>
+  <p class="dlg-lead">Percentages of your take-home pay. Leave any blank to skip it.</p>
+  <label class="fld"><span>Spending commitments, at most</span><input id="tSpend" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+  <label class="fld"><span>Planned savings, at least</span><input id="tSave" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+  <label class="fld"><span>Unallocated, at least</span><input id="tLeft" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+  <p class="dlg-msg bad" id="tErr" role="alert"></p>
+  <div class="dlg-actions"><button class="btn primary" id="tSaveBtn" type="button">Save targets</button><button class="btn" id="tCancel" type="button">Cancel</button></div>
+</dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileInput" accept="application/json,.json" hidden>
@@ -1002,6 +1079,7 @@ var MP = (function () {
   var MAX_NAME = 80;
   var KINDS = ['income', 'expenses', 'subs'];
   var EXP_CATS = ['Housing', 'Transport', 'Insurance', 'Bills', 'Debt', 'Savings', 'Other'];
+  var DED_CATS = ['Tax and National Insurance', 'Pension', 'Student loan', 'Other deduction'];
   var FREQ = {
     weekly:      { label: 'Every week',     perYear: 52 },
     fortnightly: { label: 'Every 2 weeks',  perYear: 26 },
@@ -1077,10 +1155,26 @@ var MP = (function () {
     return { counted: true, annual: annual, monthly: Math.round(annual / 12), issue: null };
   }
   function groupOf(e) { return EXP_CATS.indexOf(e.cat) > -1 ? e.cat : 'Other'; }
+  /* Income marked "before deductions" has payroll deductions taken off to give take-home pay.
+     If all income is entered as take-home, deductions are shown for reference and never subtracted again. */
   function totals(st) {
-    var t = { inc: 0, incA: 0, exp: 0, expA: 0, sub: 0, subA: 0, savings: 0, savingsA: 0, byCat: {}, byCatA: {}, issues: 0 };
+    var t = { inc: 0, incA: 0, exp: 0, expA: 0, sub: 0, subA: 0, savings: 0, savingsA: 0, byCat: {}, byCatA: {}, issues: 0,
+      net: 0, netA: 0, gross: 0, grossA: 0, ded: 0, dedA: 0, pension: 0, pensionA: 0, dedApplied: false, dedOver: false };
     EXP_CATS.forEach(function (c) { t.byCat[c] = 0; t.byCatA[c] = 0; });
-    st.income.forEach(function (i) { var l = line(i); t.inc += l.monthly; t.incA += l.annual; if (l.issue) t.issues++; });
+    st.income.forEach(function (i) {
+      var l = line(i);
+      if (i.basis === 'gross') { t.gross += l.monthly; t.grossA += l.annual; } else { t.net += l.monthly; t.netA += l.annual; }
+      if (l.issue) t.issues++;
+    });
+    (st.deductions || []).forEach(function (d) {
+      var l = line(d); t.ded += l.monthly; t.dedA += l.annual;
+      if (d.cat === 'Pension') { t.pension += l.monthly; t.pensionA += l.annual; }
+      if (l.issue) t.issues++;
+    });
+    t.dedApplied = t.gross > 0;
+    if (t.dedApplied && t.ded > t.gross) { t.dedOver = true; t.issues++; }
+    t.inc = t.net + (t.dedApplied ? t.gross - t.ded : 0); t.incA = t.netA + (t.dedApplied ? t.grossA - t.dedA : 0);
+    t.payBefore = t.net + t.gross + (t.dedApplied ? 0 : t.ded); t.payBeforeA = t.netA + t.grossA + (t.dedApplied ? 0 : t.dedA);
     st.expenses.forEach(function (e) {
       var l = line(e), c = groupOf(e);
       t.exp += l.monthly; t.expA += l.annual; t.byCat[c] += l.monthly; t.byCatA[c] += l.annual;
@@ -1088,9 +1182,9 @@ var MP = (function () {
     });
     st.subs.forEach(function (s) { var l = line(s); t.sub += l.monthly; t.subA += l.annual; if (l.issue) t.issues++; });
     t.savings = t.byCat.Savings; t.savingsA = t.byCatA.Savings;
-    t.out = t.exp + t.sub; t.outA = t.expA + t.subA;            // everything allocated, including savings
-    t.spend = t.out - t.savings; t.spendA = t.outA - t.savingsA; // spending commitments only
-    t.left = t.inc - t.out; t.leftA = t.incA - t.outA;          // unallocated
+    t.out = t.exp + t.sub; t.outA = t.expA + t.subA;
+    t.spend = t.out - t.savings; t.spendA = t.outA - t.savingsA;
+    t.left = t.inc - t.out; t.leftA = t.incA - t.outA;
     return t;
   }
 
@@ -1214,6 +1308,57 @@ var MP = (function () {
     return o;
   }
 
+  /* ---------- batch 5: targets, monthly history, cash flow ---------- */
+  function normTargets(x) {
+    var o = isObj(x) ? Object.assign({}, x) : {};
+    ['spend', 'save', 'left'].forEach(function (k) { var n = Number(o[k]); o[k] = (o[k] === '' || o[k] == null || !isFinite(n) || n < 0 || n > 100) ? '' : Math.round(n); });
+    return o;
+  }
+  /* One record per calendar month you use the app. Only the current month's record is ever updated;
+     past months are never changed, and months you didn't use the app are simply absent. */
+  function recordHistory(st, todayISO) {
+    if (isPristine(st) || !parseISO(todayISO)) return false;
+    var t = totals(st), month = todayISO.slice(0, 7);
+    var rec = { month: month, inc: t.inc, spend: t.spend, savings: t.savings, left: t.left, ded: t.ded, pension: t.pension, sub: t.sub, byCat: clone(t.byCat) };
+    st.history = st.history || [];
+    var i = -1; st.history.forEach(function (h, k) { if (h.month === month) i = k; });
+    if (i < 0) { st.history.push(rec); st.history.sort(function (a, b) { return a.month < b.month ? -1 : 1; }); return true; }
+    var cur = st.history[i], same = Object.keys(rec).every(function (k) { return canonical(cur[k]) === canonical(rec[k]); });
+    if (same) return false;
+    st.history[i] = Object.assign({}, cur, rec);
+    return true;
+  }
+  /* The rest of this month plus the next months. Items with a payment date land on their real dates
+     at their real amounts; items without one are spread evenly (this month in proportion to days left). */
+  function cashflow(st, todayISO, months) {
+    var t0 = parseISO(todayISO); if (!t0) return [];
+    var tt = totals(st), out = [], k;
+    for (k = 0; k < months; k++) {
+      var m = addMonths({ y: t0.y, m: t0.m, d: 1 }, k, 1), ms = dayNum(m), me = dayNum(addMonths(m, 1, 1)) - 1;
+      out.push({ month: toISO(m).slice(0, 7), start: k === 0 ? dayNum(t0) : ms, end: me, share: k === 0 ? (me - dayNum(t0) + 1) / (me - ms + 1) : 1, inn: 0, out: 0, dated: [] });
+    }
+    var last = out[out.length - 1].end;
+    function bucket(n) { for (var i = 0; i < out.length; i++) if (n >= out[i].start && n <= out[i].end) return out[i]; return null; }
+    ['income', 'expenses', 'subs'].forEach(function (kind) {
+      st[kind].forEach(function (item) {
+        var l = line(item); if (!l.counted) return;
+        var key = kind === 'income' ? 'inn' : 'out', a = parseISO(item.due), s = STEP[item.freq];
+        if (a && s) {
+          var p = parseAmount(item.amount).pence, first = parseISO(nextDue(item, todayISO)), j = 0;
+          while (j < 1000 && dayNum(occurrence(a, s, j)) < dayNum(first)) j++;
+          for (; j < 2000; j++) {
+            var o = occurrence(a, s, j), n = dayNum(o); if (n > last) break;
+            var b = bucket(n); if (b) { b[key] += p; b.dated.push({ name: item.name, pence: p, date: toISO(o), kind: kind }); }
+          }
+        } else out.forEach(function (b) { b[key] += Math.round(l.monthly * b.share); });
+      });
+    });
+    if (tt.dedApplied) out.forEach(function (b) { b.inn -= Math.round(tt.ded * b.share); });
+    var run = 0;
+    out.forEach(function (b) { b.net = b.inn - b.out; run += b.net; b.cum = run; });
+    return out;
+  }
+
   /* ---------- data model: normalise without losing anything ---------- */
   function normItem(raw, kind) {
     var o = isObj(raw) ? Object.assign({}, raw) : {};
@@ -1222,6 +1367,8 @@ var MP = (function () {
     if (o.amount === undefined || o.amount === null || (typeof o.amount !== 'number' && typeof o.amount !== 'string')) o.amount = '';
     if (typeof o.freq !== 'string') o.freq = 'monthly';
     if (kind === 'expenses' && typeof o.cat !== 'string') o.cat = 'Other';
+    if (kind === 'deductions' && typeof o.cat !== 'string') o.cat = 'Other deduction';
+    if (o.basis !== undefined && typeof o.basis !== 'string') delete o.basis;
     if (o.due !== undefined && typeof o.due !== 'string') o.due = '';
     return o;
   }
@@ -1234,6 +1381,9 @@ var MP = (function () {
     s.lastBackup = typeof s.lastBackup === 'string' ? s.lastBackup : null;
     s.updatedAt = typeof s.updatedAt === 'string' ? s.updatedAt : null;
     KINDS.forEach(function (k) { s[k] = (Array.isArray(s[k]) ? s[k] : []).map(function (i) { return normItem(i, k); }); });
+    s.deductions = (Array.isArray(s.deductions) ? s.deductions : []).map(function (i) { return normItem(i, 'deductions'); });
+    s.history = (Array.isArray(s.history) ? s.history : []).filter(function (h) { return isObj(h) && /^\d{4}-\d{2}$/.test(h.month); }).map(function (h) { return Object.assign({}, h); });
+    s.targets = normTargets(s.targets);
     s.goals = (Array.isArray(s.goals) ? s.goals : []).map(normGoal);
     s.accounts = (Array.isArray(s.accounts) ? s.accounts : []).map(normAccount);
     return s;
@@ -1241,7 +1391,7 @@ var MP = (function () {
   function isPristine(st) {
     return !!st.sample || (KINDS.every(function (k) {
       return st[k].every(function (i) { return !String(i.name || '').trim() && parseAmount(i.amount).state === 'empty'; });
-    }) && !(st.goals && st.goals.length) && !(st.accounts && st.accounts.length));
+    }) && !(st.goals && st.goals.length) && !(st.accounts && st.accounts.length) && !(st.deductions || []).some(function (i) { return String(i.name || '').trim() || parseAmount(i.amount).state !== 'empty'; }));
   }
   function cloudPayload(st) { var p = strip(st, LOCAL_ONLY); p.schemaVersion = SCHEMA; return p; }
 
@@ -1571,6 +1721,7 @@ var MP = (function () {
     SCHEMA: SCHEMA, APP_ID: APP_ID, KINDS: KINDS, EXP_CATS: EXP_CATS, FREQ: FREQ, MAX_NAME: MAX_NAME, LOCAL_ONLY: LOCAL_ONLY,
     isObj: isObj, clone: clone, canonical: canonical, strip: strip, compareKey: compareKey, hasLists: hasLists, isNewer: isNewer, newId: newId,
     parseAmount: parseAmount, line: line, groupOf: groupOf, totals: totals,
+    DED_CATS: DED_CATS, recordHistory: recordHistory, cashflow: cashflow, normTargets: normTargets,
     parseISO: parseISO, nextDue: nextDue, upcoming: upcoming, ACCOUNT_TYPES: ACCOUNT_TYPES, acctKind: acctKind, balanceAt: balanceAt,
     netWorth: netWorth, netWorthSeries: netWorthSeries, goalStatus: goalStatus, normGoal: normGoal, normAccount: normAccount,
     normItem: normItem, normState: normState, isPristine: isPristine, cloudPayload: cloudPayload,
@@ -1638,7 +1789,8 @@ var MP = (function () {
   function sampleState() {
     return MP.normState({
       currency: 'GBP', sample: true,
-      income: withIds([{ name: 'Salary (take-home)', amount: 2850, freq: 'monthly' }]),
+      income: withIds([{ name: 'Salary', amount: 3835, freq: 'monthly', basis: 'gross' }]),
+      deductions: withIds([{ name: 'Income tax and NI', amount: 790, freq: 'monthly', cat: 'Tax and National Insurance' }, { name: 'Workplace pension', amount: 195, freq: 'monthly', cat: 'Pension' }]),
       expenses: withIds([
         { name: 'Rent', amount: 1000, freq: 'monthly', cat: 'Housing' },
         { name: 'Council tax', amount: 165, freq: 'monthly', cat: 'Bills' },
@@ -1662,7 +1814,8 @@ var MP = (function () {
       currency: currency || 'GBP', sample: false,
       income: withIds([{ name: '', amount: '', freq: 'monthly' }]),
       expenses: withIds([{ name: '', amount: '', freq: 'monthly', cat: 'Housing' }]),
-      subs: withIds([{ name: '', amount: '', freq: 'monthly' }])
+      subs: withIds([{ name: '', amount: '', freq: 'monthly' }]),
+      deductions: []
     });
   }
   function loadLocal() {
@@ -1702,6 +1855,7 @@ var MP = (function () {
     if (readOnly) return;
     rev += 1;
     state.updatedAt = new Date().toISOString();    // shown to you only; sync never relies on it
+    MP.recordHistory(state, todayISO());
     if (!writeData()) return;
     if (syncOn()) { setStatus('pending'); engine.changed(); } else setStatus('local');
   }
@@ -1829,11 +1983,11 @@ var MP = (function () {
     }
     var pctInc = function (v) { return t.inc > 0 ? pctS(v / t.inc) : ''; };
     var plan = '<div class="hero-plan"><div class="plan-title">This month’s plan <span>monthly averages</span></div>' +
-      planRow('Income', '', esc(fmt(t.inc)), '', null, 'inc') +
+      planRow(t.ded ? 'Take-home pay' : 'Income', '', esc(fmt(t.inc)), '', null, 'inc') +
       planRow('Spending commitments', SPEND[1], '−' + esc(fmt(t.spend)), pctInc(t.spend), { cls: t.inc > 0 && t.spend > t.inc ? 'over' : 'sage', w: pctOf(t.spend, t.inc || t.spend) }) +
       planRow('Planned savings', CAT.Savings[1], '−' + esc(fmt(t.savings)), pctInc(t.savings), { cls: 'emerald', w: pctOf(t.savings, t.inc || t.savings) }) +
       planRow(over ? 'Overcommitted' : 'Unallocated', over ? '#E47C7C' : '#E5CA85', (over ? '−' : '') + esc(fmt(Math.abs(t.left))), over ? '' : pctInc(t.left), null, over ? 'res neg' : 'res') +
-      '<p class="plan-note">Income ' + esc(fmt(t.incA)) + ' a year. Planned savings rate ' + (t.inc > 0 ? pctS(t.savings / t.inc) : '0%') + '.</p></div>';
+      '<p class="plan-note">' + (t.ded ? esc(fmt(t.ded)) + ' a month is taken from your pay first. ' : '') + 'Planned savings rate ' + (t.inc > 0 ? pctS(t.savings / t.inc) : '0%') + (t.pension && t.payBefore > 0 ? ', or ' + pctS((t.savings + t.pension) / t.payBefore) + ' of pay before deductions including pension' : '') + '.</p></div>';
     $('#kpis').innerHTML = '<section class="hero" aria-labelledby="heroLabel"><div class="hero-main"><div class="hero-head"><span class="hero-label' + (over ? ' neg' : '') + '" id="heroLabel">' +
       (over ? 'Overcommitted each month' : 'Unallocated each month') + '</span><span class="badge">Monthly average</span></div>' +
       '<div class="hero-fig ' + figCls + '">' + moneyHTML(Math.abs(t.left)) + '</div><p class="hero-sub" id="heroYear">' + sub + '</p></div>' + plan +
@@ -1903,56 +2057,15 @@ var MP = (function () {
     for (; v <= end + step / 2; v += step) out.push(Math.round(v));
     return out;
   }
-  function renderProjection(t) {
-    var host = $('#proj'), cap = $('#projCap');
-    if (!(t.inc > 0 || t.out > 0)) {
-      cap.textContent = 'Unallocated money, added up month by month.';
-      host.innerHTML = '<p class="empty-msg">Add your income and outgoings to see how this adds up.</p>';
-      return;
-    }
-    var W = Math.max(280, Math.round(host.clientWidth || 560)), H = W < 420 ? 220 : 250, l = 56, r = 18, top = 26, bot = 34, innerH = H - top - bot;
-    var vals = [0];
-    for (var n = 1; n <= 12; n++) vals.push(Math.round(t.leftA * n / 12));            // ends exactly on the yearly figure
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-    if (hi === lo) hi = lo + 10000;
-    var ticks = niceTicks(lo, hi, 4); lo = ticks[0]; hi = ticks[ticks.length - 1];
-    var y = function (v) { return top + innerH * (hi - v) / (hi - lo); };
-    var x = function (i) { return l + (W - l - r) * i / 12; };
-    var neg = t.left < 0, now = new Date(), g = '';
-    var c1 = neg ? '#C0635D' : '#C49A45', c2 = neg ? '#E47C7C' : '#E5CA85';
-    g += '<defs><linearGradient id="pjFill" x1="0" y1="' + (neg ? '1' : '0') + '" x2="0" y2="' + (neg ? '0' : '1') + '">' +
-      '<stop offset="0" stop-color="' + c2 + '" stop-opacity=".42"/><stop offset=".55" stop-color="' + c1 + '" stop-opacity=".14"/><stop offset="1" stop-color="' + c1 + '" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="pjLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>';
-    ticks.forEach(function (v) {
-      var yy = y(v).toFixed(1);
-      g += '<line class="gl" x1="' + l + '" x2="' + (W - r) + '" y1="' + yy + '" y2="' + yy + '"/><text class="ax" x="' + (l - 10) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + esc(fmtK(v)) + '</text>';
-    });
-    var pts = vals.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
-    g += '<path d="M' + x(0).toFixed(1) + ',' + y(0).toFixed(1) + ' L' + pts.join(' L') + ' L' + x(12).toFixed(1) + ',' + y(0).toFixed(1) + ' Z" fill="url(#pjFill)"/>';
-    g += '<line class="zl" x1="' + l + '" x2="' + (W - r) + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/>';
-    g += '<path d="M' + pts.join(' L') + '" fill="none" stroke="url(#pjLine)" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>';
-    for (var i = 1; i <= 12; i++) {
-      var mn = new Date(now.getFullYear(), now.getMonth() + i - 1, 1).toLocaleString('en-GB', { month: 'short' });
-      var last = i === 12;
-      g += '<circle class="pt" cx="' + x(i).toFixed(1) + '" cy="' + y(vals[i]).toFixed(1) + '" r="' + (last ? 5 : 3.5) + '" stroke="' + (last ? c2 : c1) + '"' + (last ? ' style="fill:' + c2 + '"' : '') +
-        ' tabindex="0" role="img" aria-label="' + esc('Projected by the end of ' + mn + ': ' + fmt(vals[i])) + '" data-tip="By the end of ' + esc(mn) + '|' + esc(fmt(vals[i])) + '|Projection from monthly averages"/>';
-      if (W >= 480 || i % 2 === 0) g += '<text class="ax" x="' + x(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(mn) + '</text>';
-    }
-    g += '<text class="ax" x="' + x(0).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="start">Now</text>';
-    g += '<text class="end-label' + (neg ? ' neg' : '') + '" x="' + (x(12) - 4).toFixed(1) + '" y="' + (y(vals[12]) + (neg ? 22 : -12)).toFixed(1) + '" text-anchor="end">' + esc(fmt(vals[12])) + '</text>';
-    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="group" aria-label="Projected unallocated money over the next 12 months, from monthly averages">' + g + '</svg>' +
-      '<div class="chart-legend' + (neg ? ' neg' : '') + '"><span><i></i>Projection from monthly averages, not account history</span></div>';
-    cap.textContent = (t.left >= 0 ? 'If nothing changes, unallocated money would add up to about ' + fmt(vals[12]) : 'If nothing changes, you would be about ' + fmt(-vals[12]) + ' short') +
-      ' over 12 months. Based on monthly averages: yearly bills really land in single months.';
-  }
   function renderPanelTotals(t) {
-    $('#total-income').innerHTML = '<b>' + esc(fmt(t.inc)) + '</b> a month on average';
+    $('#total-income').innerHTML = '<b>' + esc(fmt(t.inc)) + '</b> take-home a month' + (t.dedApplied ? ' (' + esc(fmt(t.gross + t.net)) + ' before deductions)' : '');
+    $('#total-deductions').innerHTML = t.ded ? '<b>' + esc(fmt(t.ded)) + '</b> a month' + (t.dedApplied ? '' : ', for reference') : '';
     $('#total-expenses').innerHTML = '<b>' + esc(fmt(t.exp)) + '</b> a month on average';
     $('#total-subs').innerHTML = '<b>' + esc(fmt(t.sub)) + '</b> a month on average, ' + esc(fmt(t.subA)) + ' a year';
   }
   function renderOutputs() {
     var t = MP.totals(state);
-    renderLede(t); renderKpis(t); renderAlloc(t); renderCosts(); renderSubs(t); renderProjection(t); renderPanelTotals(t); renderLive(t); renderUpcoming(); renderGoals(); renderNetWorth();
+    renderLede(t); renderKpis(t); renderAlloc(t); renderCosts(); renderSubs(t); renderProjection(); renderPanelTotals(t); renderLive(t); renderUpcoming(); renderGoals(); renderNetWorth(); renderDeductions(t); renderInsights(t);
   }
 
   function renderBanners() {
@@ -2002,7 +2115,7 @@ var MP = (function () {
 
     var name = document.createElement('input');
     name.type = 'text'; name.className = 'f-name'; name.value = item.name || ''; name.maxLength = MP.MAX_NAME;
-    name.placeholder = { income: 'Salary (take-home)', expenses: 'Rent', subs: 'Streaming' }[kind];
+    name.placeholder = { income: 'Salary', deductions: 'Income tax and NI', expenses: 'Rent', subs: 'Streaming' }[kind];
 
     var money = document.createElement('div'); money.className = 'money';
     var sym = document.createElement('span'); sym.className = 'sym'; sym.textContent = SYMBOLS[cur()];
@@ -2014,6 +2127,8 @@ var MP = (function () {
     var freq = makeSelect(Object.keys(FREQ).map(function (k) { return [k, FREQ[k].label]; }), item.freq, 'Unrecognised (not counted)');
     var cat = null;
     if (kind === 'expenses') cat = makeSelect(EXP_CATS.map(function (c) { return [c, c]; }), item.cat, item.cat + ' (shown as Other)');
+    else if (kind === 'deductions') cat = makeSelect(MP.DED_CATS.map(function (c) { return [c, c]; }), item.cat, item.cat);
+    else if (kind === 'income') cat = makeSelect([['', 'Take-home'], ['gross', 'Before deductions']], item.basis || '', item.basis);
     var mon = document.createElement('div'); mon.className = 'mon';
     var due = document.createElement('input'); due.type = 'date'; due.className = 'f-due'; due.value = MP.parseISO(item.due) ? item.due : '';
     var del = document.createElement('button'); del.type = 'button'; del.className = 'x'; del.innerHTML = ICON_X;
@@ -2025,7 +2140,7 @@ var MP = (function () {
       amt.setAttribute('aria-label', label('amount'));
       freq.setAttribute('aria-label', label('frequency'));
       due.setAttribute('aria-label', label('payment date'));
-      if (cat) cat.setAttribute('aria-label', label('group'));
+      if (cat) cat.setAttribute('aria-label', label(kind === 'income' ? 'pay type' : kind === 'deductions' ? 'deduction type' : 'group'));
       del.setAttribute('aria-label', 'Remove ' + (item.name || 'this row'));
     }
     function refresh() {
@@ -2050,7 +2165,7 @@ var MP = (function () {
     });
     freq.addEventListener('change', function () { item.freq = freq.value; refresh(); changed(); });
     due.addEventListener('change', function () { item.due = MP.parseISO(due.value) ? due.value : ''; refresh(); changed(); });
-    if (cat) cat.addEventListener('change', function () { item.cat = cat.value; changed(); });
+    if (cat) cat.addEventListener('change', function () { if (kind === 'income') { if (cat.value) item.basis = cat.value; else delete item.basis; } else item.cat = cat.value; changed(); });
     name.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); amt.focus(); } });
     amt.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
@@ -2084,11 +2199,11 @@ var MP = (function () {
     }
     state[kind].forEach(function (it) { host.appendChild(isCompact() ? makeCompactRow(kind, it) : makeRow(kind, it)); });
   }
-  function renderPanels() { MP.KINDS.forEach(renderList); }
+  function renderPanels() { LISTS.forEach(renderList); }
   function addItem(kind) {
     if (readOnly) return;
-    var it = MP.normItem({ name: '', amount: '', freq: 'monthly', cat: kind === 'expenses' ? 'Housing' : undefined }, kind);
-    if (kind !== 'expenses') delete it.cat;
+    var it = MP.normItem({ name: '', amount: '', freq: 'monthly', cat: kind === 'expenses' ? 'Housing' : kind === 'deductions' ? 'Tax and National Insurance' : undefined }, kind);
+    if (kind !== 'expenses' && kind !== 'deductions') delete it.cat;
     state[kind].push(it);
     renderList(kind); save(); renderOutputs(); renderFooter();
     if (isCompact()) { openEditor(kind, it, true); return; }
@@ -2140,6 +2255,7 @@ var MP = (function () {
     state.income.forEach(function (i) { add('Income', i); });
     state.expenses.forEach(function (i) { add('Expense', i); });
     state.subs.forEach(function (i) { add('Subscription', i); });
+    state.deductions.forEach(function (i) { add('Taken from pay', i); });
     var csv = rows.map(function (r) {
       return r.map(function (c) {
         var s = String(c == null ? '' : c);
@@ -2622,8 +2738,172 @@ var MP = (function () {
     $('#balDlg').close(); save(); renderOutputs(); toast('Balances recorded for ' + fmtDay(d, true) + '.');
   }
 
+  /* ---------- batch 5: pay deductions ---------- */
+  var LISTS = ['income', 'deductions', 'expenses', 'subs'];
+  var PAYROLL = /\b(income tax|tax|paye|national insurance|ni|nic|pension|student loan|season ticket|salary sacrifice|cycle to work|payroll)\b/i;
+  var NOT_PAYROLL = /\b(council|road|car|vehicle|tv|licen[cs]e|water|stamp)\b/i;
+  function looksPayroll(e) { return PAYROLL.test(e.name || '') && !NOT_PAYROLL.test(e.name || ''); }
+  function dedCatFor(name) { return /pension/i.test(name) ? 'Pension' : /student/i.test(name) ? 'Student loan' : /tax|paye|national insurance|\bnic?\b/i.test(name) ? 'Tax and National Insurance' : 'Other deduction'; }
+  function grossTarget() {
+    var named = state.income.filter(function (i) { return /salary|pay|wage/i.test(i.name || ''); });
+    if (named.length) return named;
+    var best = null; state.income.forEach(function (i) { if (!best || MP.line(i).monthly > MP.line(best).monthly) best = i; });
+    return best ? [best] : [];
+  }
+  function renderDeductions(t) {
+    var cand = state.expenses.filter(looksPayroll);
+    $('#dedMove').hidden = !cand.length || readOnly;
+    if (cand.length) $('#dedMoveText').textContent = (cand.length === 1 ? '“' + (cand[0].name || 'One item') + '” in your bills looks like it comes out of your pay.' : cand.length + ' items in your bills look like they come out of your pay (' + cand.map(function (e) { return e.name; }).slice(0, 3).join(', ') + (cand.length > 3 ? ', and more' : '') + ').') + ' Moving them here keeps your spending figures accurate.';
+    var s = $('#dedSum');
+    if (!t.ded) { s.innerHTML = ''; return; }
+    if (t.dedApplied) s.innerHTML = 'Pay before deductions <b>' + esc(fmt(t.gross + t.net)) + '</b>, minus <b>' + esc(fmt(t.ded)) + '</b> taken from it, gives take-home pay of <b>' + esc(fmt(t.inc)) + '</b> a month.' + (t.dedOver ? ' <span class="neg">Deductions are larger than the pay marked as before deductions. Check the amounts.</span>' : '');
+    else s.innerHTML = 'Your income is entered as take-home pay, so these <b>' + esc(fmt(t.ded)) + '</b> aren’t subtracted again. They show what your pay covers before it reaches you, about <b>' + esc(fmt(t.payBefore)) + '</b> a month in total.' +
+      (readOnly ? '' : '<br><button class="btn sm" type="button" id="markGross">My income figure is before deductions</button>');
+  }
+  function openMove() {
+    var cand = state.expenses.filter(looksPayroll); if (!cand.length) return;
+    var t = MP.totals(state), total = sum(cand.map(function (e) { return MP.line(e).monthly; })), gross = t.gross > 0, targets = grossTarget();
+    $('#mvList').innerHTML = cand.map(function (e) { return '<li><span>' + esc(e.name || 'Untitled') + ' → ' + esc(dedCatFor(e.name || '')) + '</span><b>' + esc(fmt(MP.line(e).monthly)) + '</b></li>'; }).join('');
+    $('#mvBody').textContent = gross ? 'Your income is marked as before deductions, so your take-home pay and unallocated amount stay the same. These just stop counting as spending.'
+      : 'Your income is entered as take-home pay. If that figure is really your pay before these come out, choose the first option' + (targets.length ? ' and “' + targets.map(function (i) { return i.name || 'Untitled'; }).join('”, “') + '” will be marked as before deductions' : '') + '. Your totals stay the same. If it’s already take-home, these stop being subtracted and your unallocated amount goes up by ' + fmt(total) + ' a month.';
+    $('#mvActions').innerHTML = gross ? '<button class="btn primary" type="button" data-move="keep">Move them</button><button class="btn" type="button" data-move="cancel">Cancel</button>'
+      : '<button class="btn primary" type="button" data-move="gross">My income is before these come out</button><button class="btn" type="button" data-move="net">My income is already take-home</button><button class="btn ghost" type="button" data-move="cancel">Cancel</button>';
+    $('#moveDlg').showModal();
+  }
+  function doMove(mode) {
+    $('#moveDlg').close();
+    if (mode === 'cancel') return;
+    var next = MP.clone(state), ids = {};
+    next.expenses.filter(looksPayroll).forEach(function (e) { ids[e.id] = 1; });
+    next.expenses = next.expenses.filter(function (e) {
+      if (!ids[e.id]) return true;
+      var d = MP.clone(e); d.cat = dedCatFor(e.name || ''); next.deductions.push(d); return false;
+    });
+    if (mode === 'gross') { var tg = {}; grossTarget().forEach(function (i) { tg[i.id] = 1; }); next.income.forEach(function (i) { if (tg[i.id]) i.basis = 'gross'; }); }
+    replaceState(next, 'Before moving pay deductions', 'Moved ' + Object.keys(ids).length + ' item' + (Object.keys(ids).length === 1 ? '' : 's') + ' to Taken from your pay.');
+  }
+
+  /* ---------- batch 5: insights ---------- */
+  var GR = { gold: ['#92702F', '#E5CA85'], em: ['#27875A', '#65D6A0'], sage: ['#4E8A6A', '#8CC5A3'], rose: ['#A85A55', '#E47C7C'] };
+  function monthLabel(m, year) { var o = MP.parseISO(m + '-01'); return o ? new Date(Date.UTC(o.y, o.m - 1, 1)).toLocaleDateString('en-GB', year ? { month: 'short', year: '2-digit', timeZone: 'UTC' } : { month: 'short', timeZone: 'UTC' }) : m; }
+  function columnChart(host, id, cols, opt) {
+    opt = opt || {};
+    var W = Math.max(280, Math.round(host.clientWidth || 560)), H = opt.h || 240, l = 56, r = 14, top = 18, bot = 30, ih = H - top - bot;
+    var vals = [0];
+    cols.forEach(function (c) { var p = 0, n = 0; c.segs.forEach(function (s) { if (s.v >= 0) p += s.v; else n += s.v; }); vals.push(p, n); if (c.line != null) vals.push(c.line); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals); if (hi === lo) hi = lo + 10000;
+    var ticks = niceTicks(lo, hi, 4); lo = ticks[0]; hi = ticks[ticks.length - 1];
+    var y = function (v) { return top + ih * (hi - v) / (hi - lo); }, step = (W - l - r) / cols.length, bw = Math.min(step * 0.62, 40);
+    var g = '<defs>' + Object.keys(GR).map(function (k) { return '<linearGradient id="' + id + k + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + GR[k][0] + '"/><stop offset="1" stop-color="' + GR[k][1] + '"/></linearGradient>'; }).join('') + '</defs>';
+    ticks.forEach(function (v) { var yy = y(v).toFixed(1); g += '<line class="gl" x1="' + l + '" x2="' + (W - r) + '" y1="' + yy + '" y2="' + yy + '"/><text class="ax" x="' + (l - 10) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + esc(fmtK(v)) + '</text>'; });
+    g += '<line class="zl" x1="' + l + '" x2="' + (W - r) + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/>';
+    var every = Math.max(1, Math.ceil(cols.length * 44 / (W - l - r))), linePts = [];
+    cols.forEach(function (c, i) {
+      var x = l + i * step + (step - bw) / 2, p = 0, n = 0;
+      c.segs.forEach(function (s) {
+        if (!s.v) return;
+        var a, b; if (s.v >= 0) { a = p; p += s.v; b = p; } else { a = n; n += s.v; b = n; }
+        var y1 = y(Math.max(a, b)), y2 = y(Math.min(a, b));
+        g += '<rect x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '" fill="url(#' + id + s.fill + ')" tabindex="0" role="img" aria-label="' + esc(s.aria || s.tip.replace(/\|/g, ', ')) + '" data-tip="' + esc(s.tip) + '"/>';
+      });
+      if (c.line != null) linePts.push((x + bw / 2).toFixed(1) + ',' + y(c.line).toFixed(1));
+      if (i % every === 0 || i === cols.length - 1) g += '<text class="ax" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(c.label) + '</text>';
+    });
+    if (linePts.length > 1) g += '<path d="M' + linePts.join(' L') + '" fill="none" stroke="#E5CA85" stroke-width="2" stroke-dasharray="6 4"/>' + linePts.map(function (pt) { var q = pt.split(','); return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3" fill="#E5CA85"/>'; }).join('');
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="group" aria-label="' + esc(opt.label || 'Chart') + '">' + g + '</svg>' + (opt.legend ? '<div class="chart-legend">' + opt.legend + '</div>' : '');
+  }
+  function cashCols(cf) {
+    return cf.map(function (b, i) {
+      return { label: monthLabel(b.month, i === 0 || b.month.slice(5) === '01'), line: b.cum,
+        segs: [{ v: b.net, fill: b.net >= 0 ? 'em' : 'rose', tip: (i === 0 ? 'Rest of ' : '') + monthLabel(b.month, true) + '|Net ' + fmt(b.net) + '|In ' + fmt(b.inn) + ', out ' + fmt(b.out) + '|Running total ' + fmt(b.cum) }] };
+    });
+  }
+  var CF_LEGEND = '<span><i class="lg-bar"></i>Money in minus money out each month</span><span><i></i>Running total from today</span>';
+  function renderProjection() {
+    var host = $('#proj'), cap = $('#projCap'), t = MP.totals(state);
+    if (!(t.inc > 0 || t.out > 0)) { cap.textContent = 'Money in and out over the coming year.'; host.innerHTML = '<p class="empty-msg">Add your income and outgoings to see your cash flow.</p>'; return; }
+    var cf = MP.cashflow(state, todayISO(), 12), last = cf[cf.length - 1], low = cf.reduce(function (a, b) { return b.net < a.net ? b : a; }, cf[0]);
+    columnChart(host, 'ov', cashCols(cf), { h: 230, label: 'Forecast cash flow for the next 12 months', legend: CF_LEGEND });
+    cap.textContent = 'About ' + fmt(last.cum) + ' left over by the end of ' + monthLabel(last.month, true) + '. ' + (low.net < 0 ? 'Tightest month: ' + monthLabel(low.month, true) + ', when ' + fmt(-low.net) + ' more goes out than comes in.' : 'Every month stays positive.') + ' Add payment dates in your plan for exact timing.';
+  }
+  function renderHistory() {
+    var h = state.history.slice().sort(function (a, b) { return a.month < b.month ? -1 : 1; }), host = $('#histChart');
+    if (!h.length) { host.innerHTML = '<p class="empty-msg">No months recorded yet. A record is kept automatically for each month you use the app.</p>'; $('#histTable').innerHTML = ''; return; }
+    $('#histCap').textContent = h.length === 1 ? 'Your first record is ' + monthLabel(h[0].month, true) + '. Comparisons appear from next month. Months you don’t open the app are left blank, never estimated.' : 'Your plan as it stood in each month you used the app. Gaps are months with no record.';
+    columnChart(host, 'hi', h.slice(-12).map(function (r) {
+      var segs = [{ v: r.spend || 0, fill: 'sage', tip: monthLabel(r.month, true) + '|Spending commitments ' + fmt(r.spend || 0) }, { v: r.savings || 0, fill: 'em', tip: monthLabel(r.month, true) + '|Planned savings ' + fmt(r.savings || 0) }];
+      segs.push((r.left || 0) >= 0 ? { v: r.left || 0, fill: 'gold', tip: monthLabel(r.month, true) + '|Unallocated ' + fmt(r.left || 0) } : { v: r.left, fill: 'rose', tip: monthLabel(r.month, true) + '|Overcommitted ' + fmt(-r.left) });
+      return { label: monthLabel(r.month, true), segs: segs };
+    }), { h: 220, label: 'Recorded monthly plan' });
+    var rows = h.slice(-6).reverse(), out = '<span class="h">Month</span><span class="h">Income</span><span class="h">Allocated</span><span class="h">Unallocated</span><span class="h">Change</span>';
+    rows.forEach(function (r, i) {
+      var prev = rows[i + 1], ch = prev ? (r.left || 0) - (prev.left || 0) : null;
+      out += '<span>' + esc(monthLabel(r.month, true)) + '</span><span>' + esc(fmt(r.inc || 0)) + '</span><span>' + esc(fmt((r.spend || 0) + (r.savings || 0))) + '</span><span class="gold">' + esc(fmt(r.left || 0)) + '</span><span class="' + (ch > 0 ? 'pos' : ch < 0 ? 'neg' : '') + '">' + (ch === null ? '' : (ch > 0 ? '+' : ch < 0 ? '−' : '') + esc(fmt(Math.abs(ch)))) + '</span>';
+    });
+    $('#histTable').innerHTML = '<div class="htable">' + out + '</div>';
+  }
+  function renderTargets(t) {
+    var tg = state.targets || {}, base = t.inc;
+    var defs = [['spend', 'Spending commitments', t.spend, 'sage', 'max'], ['save', 'Planned savings', t.savings, 'emerald', 'min'], ['left', 'Unallocated', Math.max(0, t.left), 'gold', 'min']];
+    if (!['spend', 'save', 'left'].some(function (k) { return tg[k] !== ''; })) { $('#targets').innerHTML = '<p class="empty-msg">No targets set. Choose a share of take-home pay for spending, savings or unallocated money and see how your plan compares.</p>'; return; }
+    $('#targets').innerHTML = defs.map(function (d) {
+      var pct = base > 0 ? d[2] / base * 100 : 0, target = tg[d[0]], has = target !== '';
+      var gap = has ? Math.round(pct) - target : 0, good = !has ? null : d[4] === 'max' ? pct <= target + 0.5 : pct >= target - 0.5;
+      var status = !has ? 'No target set' : good ? 'On target' : (d[4] === 'max' ? gap + ' points over your target' : Math.abs(gap) + ' points under your target');
+      return '<div class="tgt"><div class="tgt-h"><span>' + d[1] + '</span><b>' + Math.round(pct) + '%' + (has ? ' <span class="mu">of ' + target + '% ' + (d[4] === 'max' ? 'maximum' : 'minimum') + '</span>' : '') + '</b></div>' +
+        '<div class="meter ' + d[3] + '"><i style="width:' + Math.min(100, pct).toFixed(1) + '%"></i>' + (has ? '<span class="tmark" style="left:calc(' + target + '% - 1px)" aria-hidden="true"></span>' : '') + '</div>' +
+        '<p class="tgt-s ' + (good === null ? '' : good ? 'ok' : 'bad') + '">' + status + '</p></div>';
+    }).join('');
+  }
+  function renderCashflow() {
+    var host = $('#cfChart'), t = MP.totals(state);
+    if (!(t.inc > 0 || t.out > 0)) { host.innerHTML = '<p class="empty-msg">Add your income and outgoings to see your cash flow.</p>'; $('#cfNote').innerHTML = ''; return; }
+    var cf = MP.cashflow(state, todayISO(), 12);
+    columnChart(host, 'cf', cashCols(cf), { h: 260, label: 'Forecast cash flow by month', legend: CF_LEGEND });
+    var dated = []; cf.forEach(function (b) { b.dated.forEach(function (d) { if (d.kind !== 'income') dated.push(d); }); });
+    dated.sort(function (a, b) { return b.pence - a.pence; });
+    var neg = cf.filter(function (b) { return b.net < 0; });
+    var notes = [];
+    notes.push('<div><b>Largest dated payments</b>' + (dated.length ? dated.slice(0, 3).map(function (d) { return esc(d.name || 'Untitled') + ', ' + esc(fmt(d.pence)) + ' on ' + esc(fmtDay(d.date)); }).join('<br>') : 'None yet. Add payment dates to yearly and quarterly bills to see when they land.') + '</div>');
+    notes.push('<div><b>Months that go negative</b>' + (neg.length ? neg.map(function (b) { return esc(monthLabel(b.month, true)) + ' (' + esc(fmt(b.net)) + ')'; }).join(', ') : 'None. Every month brings in more than goes out.') + '</div>');
+    notes.push('<div><b>Over the year</b>About ' + esc(fmt(cf[cf.length - 1].cum)) + ' left over by the end of ' + esc(monthLabel(cf[cf.length - 1].month, true)) + ', starting from the rest of this month.</div>');
+    $('#cfNote').innerHTML = '<div class="cf-note">' + notes.join('') + '</div>';
+  }
+  var wi = { pct: 0, off: {} };
+  function renderWhatIf() {
+    var items = state.expenses.concat(state.subs).filter(function (i) { return MP.line(i).counted; });
+    $('#wiList').innerHTML = items.length ? items.map(function (i) {
+      return '<label class="chk"><input type="checkbox" data-wi="' + esc(i.id) + '"' + (wi.off[i.id] ? ' checked' : '') + '><span>' + esc(i.name || 'Untitled') + ' <em>' + esc(fmt(MP.line(i).monthly)) + '</em></span></label>';
+    }).join('') : '<p class="empty-msg">Add bills or subscriptions to try leaving them out.</p>';
+    updateWhatIf();
+  }
+  function updateWhatIf() {
+    var now = MP.totals(state), s = MP.clone(state);
+    s.expenses = s.expenses.filter(function (e) { return !wi.off[e.id]; }); s.subs = s.subs.filter(function (e) { return !wi.off[e.id]; });
+    var t = MP.totals(s), left = t.left + Math.round(t.inc * wi.pct / 100), d = left - now.left;
+    $('#wiIncOut').textContent = (wi.pct > 0 ? '+' : '') + wi.pct + '%';
+    $('#wiResult').innerHTML = '<div class="live-k' + (left < 0 ? ' neg' : '') + '">' + (left < 0 ? 'Overcommitted' : 'Unallocated') + ' each month</div><div class="live-v' + (left < 0 ? ' neg' : '') + '">' + moneyHTML(Math.abs(left)) + '</div>' +
+      '<p class="wi-delta">' + (d === 0 ? 'Same as your plan now.' : '<b class="' + (d > 0 ? 'wi-up' : 'wi-down') + '">' + (d > 0 ? '+' : '−') + esc(fmt(Math.abs(d))) + '</b> a month compared with your plan, <b>' + (d > 0 ? '+' : '−') + esc(fmt(Math.abs(d) * 12)) + '</b> over a year.') + '</p>';
+  }
+  function renderInsights(t) { renderHistory(); renderTargets(t); renderCashflow(); renderWhatIf(); }
+  function openTargets() {
+    var tg = state.targets || {};
+    $('#tSpend').value = tg.spend === '' || tg.spend == null ? '' : tg.spend; $('#tSave').value = tg.save === '' || tg.save == null ? '' : tg.save; $('#tLeft').value = tg.left === '' || tg.left == null ? '' : tg.left;
+    $('#tErr').textContent = ''; $('#tgtDlg').showModal();
+  }
+  function saveTargets() {
+    var v = {}, err = '';
+    [['spend', '#tSpend'], ['save', '#tSave'], ['left', '#tLeft']].forEach(function (p) {
+      var raw = $(p[1]).value.trim(); if (raw === '') { v[p[0]] = ''; return; }
+      var n = Number(raw); if (!isFinite(n) || n < 0 || n > 100 || Math.round(n) !== n) err = 'Use whole numbers from 0 to 100.'; else v[p[0]] = n;
+    });
+    if (err) { $('#tErr').textContent = err; return; }
+    state.targets = MP.normTargets(Object.assign({}, state.targets, v));
+    $('#tgtDlg').close(); save(); renderOutputs(); toast('Targets saved.');
+  }
+
   /* ---------- views ---------- */
-  var VIEWS = ['overview', 'plan', 'goals', 'networth', 'settings'];
+  var VIEWS = ['overview', 'plan', 'goals', 'networth', 'insights', 'settings'];
   function showView(v, focus) {
     if (VIEWS.indexOf(v) < 0) v = 'overview';
     VIEWS.forEach(function (x) { $('#view-' + x).hidden = x !== v; });
@@ -2632,8 +2912,9 @@ var MP = (function () {
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (v === 'overview') renderProjection(MP.totals(state));
+    if (v === 'overview') renderProjection();
     if (v === 'networth') renderNwChart(MP.netWorthSeries(state));
+    if (v === 'insights') renderInsights(MP.totals(state));
     window.scrollTo(0, 0);
     if (focus) { var h = $('#view-' + v + ' h1'); if (h) h.focus({ preventScroll: true }); }
   }
@@ -2655,13 +2936,13 @@ var MP = (function () {
   /* ---------- phone editing: compact rows and an edit sheet ---------- */
   var compactMq = window.matchMedia ? window.matchMedia('(max-width: 720px)') : null;
   function isCompact() { return !!(compactMq && compactMq.matches); }
-  var editing = null, NOUN = { income: 'income', expenses: 'expense', subs: 'subscription' };
+  var editing = null, NOUN = { income: 'income', deductions: 'pay deduction', expenses: 'expense', subs: 'subscription' };
   function makeCompactRow(kind, item) {
     var b = document.createElement('button'), l = MP.line(item), p = MP.parseAmount(item.amount);
     b.type = 'button'; b.className = 'crow' + (l.issue ? ' has-err' : '');
     var amt = p.state === 'ok' ? fmt(p.pence) : (p.state === 'invalid' ? String(item.amount) : 'No amount');
     var nd = MP.nextDue(item, todayISO());
-    var sub = l.issue ? 'Needs fixing, not counted' : amt + ', ' + (FREQ[item.freq] ? FREQ[item.freq].label.toLowerCase() : item.freq) + (kind === 'expenses' ? ', ' + MP.groupOf(item) : '') + (nd ? ', next ' + fmtDay(nd) : '');
+    var sub = l.issue ? 'Needs fixing, not counted' : amt + ', ' + (FREQ[item.freq] ? FREQ[item.freq].label.toLowerCase() : item.freq) + (kind === 'expenses' ? ', ' + MP.groupOf(item) : kind === 'deductions' ? ', ' + item.cat : kind === 'income' && item.basis === 'gross' ? ', before deductions' : '') + (nd ? ', next ' + fmtDay(nd) : '');
     b.innerHTML = '<span class="crow-main"><span class="crow-name">' + esc(item.name || 'Untitled') + '</span><span class="crow-sub">' + esc(sub) + '</span></span>' +
       '<span class="crow-v">' + (l.counted ? esc(fmt(l.monthly)) + '<small>a month</small>' : '') + '</span>';
     b.setAttribute('aria-label', 'Edit ' + (item.name || 'untitled ' + NOUN[kind]) + (l.counted ? ', ' + fmt(l.monthly) + ' a month' : ''));
@@ -2681,8 +2962,11 @@ var MP = (function () {
     $('#edName').value = item.name || ''; $('#edAmt').value = item.amount === '' ? '' : String(item.amount); $('#edSym').textContent = SYMBOLS[cur()];
     fillSelect($('#edFreq'), Object.keys(FREQ).map(function (k) { return [k, FREQ[k].label]; }), item.freq, 'Unrecognised (not counted)');
     $('#edDue').value = MP.parseISO(item.due) ? item.due : '';
-    $('#edCatWrap').hidden = kind !== 'expenses';
+    $('#edCatWrap').hidden = kind === 'subs';
+    $('#edCatLabel').textContent = kind === 'income' ? 'Pay is' : kind === 'deductions' ? 'Type' : 'Group';
     if (kind === 'expenses') fillSelect($('#edCat'), EXP_CATS.map(function (c) { return [c, c]; }), item.cat, item.cat + ' (shown as Other)');
+    else if (kind === 'deductions') fillSelect($('#edCat'), MP.DED_CATS.map(function (c) { return [c, c]; }), item.cat, item.cat);
+    else if (kind === 'income') fillSelect($('#edCat'), [['', 'Take-home'], ['gross', 'Before deductions']], item.basis || '', item.basis);
     updateEditor(); $('#editDlg').showModal();
     if (isNew) $('#edName').focus();
   }
@@ -2807,7 +3091,7 @@ var MP = (function () {
       updateEditor(); changed();
     });
     on('#edFreq', 'change', function () { if (editing) { editing.item.freq = this.value; updateEditor(); changed(); } });
-    on('#edCat', 'change', function () { if (editing) { editing.item.cat = this.value; changed(); } });
+    on('#edCat', 'change', function () { if (!editing) return; if (editing.kind === 'income') { if (this.value) editing.item.basis = this.value; else delete editing.item.basis; } else editing.item.cat = this.value; changed(); });
     on('#edName', 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#edAmt').focus(); } });
     on('#edAmt', 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#editDlg').close(); } });
     on('#edDone', 'click', function () { $('#editDlg').close(); });
@@ -2833,6 +3117,16 @@ var MP = (function () {
       var bd = t.closest('[data-bal-del]');
       if (bd) { var ac = state.accounts.filter(function (x) { return x.id === acctEditing; })[0]; if (ac) { ac.balances.splice(+bd.getAttribute('data-bal-del'), 1); save(); renderAcctHistory(ac); renderOutputs(); } }
     });
+    on('#dedMoveBtn', 'click', openMove);
+    on('#setTargets', 'click', openTargets); on('#tSaveBtn', 'click', saveTargets); on('#tCancel', 'click', function () { $('#tgtDlg').close(); });
+    on('#wiInc', 'input', function () { wi.pct = +this.value; updateWhatIf(); });
+    on('#wiReset', 'click', function () { wi = { pct: 0, off: {} }; $('#wiInc').value = 0; renderWhatIf(); });
+    document.addEventListener('change', function (e) { var c = e.target.closest && e.target.closest('[data-wi]'); if (c) { if (c.checked) wi.off[c.getAttribute('data-wi')] = 1; else delete wi.off[c.getAttribute('data-wi')]; updateWhatIf(); } });
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target : null; if (!t) return;
+      var m = t.closest('[data-move]'); if (m) doMove(m.getAttribute('data-move'));
+      if (t.closest('#markGross')) { var next = MP.clone(state), tg = {}; grossTarget().forEach(function (i) { tg[i.id] = 1; }); next.income.forEach(function (i) { if (tg[i.id]) i.basis = 'gross'; }); replaceState(next, 'Before marking pay as before deductions', 'Your income is now treated as pay before deductions.'); }
+    });
     if (compactMq) { if (compactMq.addEventListener) compactMq.addEventListener('change', renderPanels); else if (compactMq.addListener) compactMq.addListener(renderPanels); }
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { if (syncOn() && engine.hasPendingWork() && !engine.isRunning()) engine.run(false); }
@@ -2850,7 +3144,7 @@ var MP = (function () {
       if (e.key === K.sync) { loadCfg(); setStatus(syncOn() ? 'pending' : 'local'); }
     });
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!$('#view-overview').hidden) renderProjection(MP.totals(state)); if (!$('#view-networth').hidden) renderNwChart(MP.netWorthSeries(state)); }, 150); });
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!$('#view-overview').hidden) renderProjection(); if (!$('#view-networth').hidden) renderNwChart(MP.netWorthSeries(state)); if (!$('#view-insights').hidden) renderInsights(MP.totals(state)); }, 150); });
     wireTips();
   }
 
@@ -2878,6 +3172,7 @@ var MP = (function () {
     if (res.kind === 'unreadable') openRecovery(res.raw, res.source);
     if (res.kind === 'migrate') toast('Your saved numbers were moved to the new storage format. A copy from before the upgrade is under Earlier versions.', null, 9000);
     if (res.kind === 'ok') { dailySnapshot(); checkLocalLegacy(); }
+    if (!readOnly && storageOk && !state.sample && MP.recordHistory(MP.clone(state), todayISO())) save();
     startSync();
   }
   boot();
@@ -3233,6 +3528,39 @@ var MP = (function () {
     eq(s.goals[0].extra, 1); eq(s.accounts[0].balances[0].note, 'n'); eq(s.income[0].due, '2026-12-01');
     ok(!MP.isPristine(s), 'accounts make a device not pristine');
     eq(MP.canonical(MP.normState(MP.clone(s))), MP.canonical(s), 'stable when normalised again');
+  });
+
+  /* ---------- batch 5 ---------- */
+  test('Pay', 'Deductions come off pay entered before deductions, and only then', function () {
+    var base = { expenses: [], subs: [], deductions: [{ name: 'Tax', amount: 790, freq: 'monthly', cat: 'Tax and National Insurance' }, { name: 'Pension', amount: 195, freq: 'monthly', cat: 'Pension' }] };
+    var g = MP.totals(MP.normState(Object.assign({ income: [{ name: 'Salary', amount: 3835, freq: 'monthly', basis: 'gross' }] }, MP.clone(base))));
+    eq(g.inc, 285000, 'take-home'); ok(g.dedApplied); eq(g.ded, 98500); eq(g.pension, 19500); eq(g.payBefore, 383500); eq(g.left, 285000);
+    var n = MP.totals(MP.normState(Object.assign({ income: [{ name: 'Salary', amount: 2850, freq: 'monthly' }] }, MP.clone(base))));
+    eq(n.inc, 285000, 'take-home not reduced again'); ok(!n.dedApplied); eq(n.payBefore, 383500, 'pay before deductions for reference');
+    var o = MP.totals(MP.normState(Object.assign({ income: [{ name: 'Salary', amount: 500, freq: 'monthly', basis: 'gross' }] }, MP.clone(base))));
+    ok(o.dedOver && o.issues === 1, 'deductions larger than gross pay are flagged');
+  });
+  test('History', 'Only the current month is recorded or updated; past months never change', function () {
+    var s = MP.normState({ income: [{ name: 'Pay', amount: 2000, freq: 'monthly' }], expenses: [], subs: [], history: [{ month: '2026-11', inc: 1, left: 1 }] });
+    ok(MP.recordHistory(s, '2026-12-14')); eq(s.history.length, 2); eq(s.history[1].inc, 200000);
+    ok(!MP.recordHistory(s, '2026-12-20'), 'no change, no new record');
+    s.income[0].amount = 2100; ok(MP.recordHistory(s, '2026-12-20')); eq(s.history[1].inc, 210000); eq(s.history[0].inc, 1, 'November untouched');
+    ok(!MP.recordHistory(MP.normState({ sample: true, income: [], expenses: [], subs: [] }), '2026-12-14'), 'sample data is never recorded');
+  });
+  test('Cash flow', 'Dated bills land in their month; undated ones are spread evenly', function () {
+    var s = MP.normState({ income: [{ name: 'Pay', amount: 3000, freq: 'monthly', due: '2026-11-28' }],
+      expenses: [{ name: 'Insurance', amount: 540, freq: 'yearly', due: '2026-03-10', cat: 'Insurance' }, { name: 'Food', amount: 310, freq: 'monthly', cat: 'Bills' }], subs: [] });
+    var cf = MP.cashflow(s, '2026-12-01', 12);
+    eq(cf.length, 12); eq(cf[0].month, '2026-12'); eq(cf[0].inn, 300000, 'December pay on the 28th');
+    var mar = cf.filter(function (b) { return b.month === '2027-03'; })[0];
+    eq(mar.out, 54000 + 31000, 'insurance lands in March'); eq(cf[1].out, 31000, 'January has only the spread bill');
+    eq(cf[11].cum, cf.reduce(function (a, b) { return a + b.net; }, 0), 'running total adds up');
+    var mid = MP.cashflow(s, '2026-12-17', 1)[0]; eq(mid.out, Math.round(31000 * 15 / 31), 'this month in proportion to days left');
+  });
+  test('Data', 'Deductions, history and targets are kept and validated', function () {
+    var s = MP.normState({ income: [], expenses: [], subs: [], deductions: [{ name: 'SL', amount: 65, freq: 'monthly', x: 1 }], history: [{ month: 'bad' }, { month: '2026-12', inc: 5 }], targets: { spend: 55, save: 'abc', left: 140 } });
+    eq(s.deductions[0].x, 1); eq(s.deductions[0].cat, 'Other deduction'); eq(s.history.length, 1); eq(s.targets.spend, 55); eq(s.targets.save, ''); eq(s.targets.left, '');
+    eq(MP.canonical(MP.normState(MP.clone(s))), MP.canonical(s));
   });
 
   /* ---------- runner ---------- */
