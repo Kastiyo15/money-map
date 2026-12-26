@@ -1,0 +1,24 @@
+{
+  "core": [
+    "01-constants-helpers.js",
+    "02-calculations.js",
+    "03-state-schema.js",
+    "04-backup.js",
+    "05-encryption.js",
+    "06-sync.js",
+    "07-public-api.js"
+  ],
+  "app": [
+    "01-state-config.js",
+    "02-storage.js",
+    "03-feedback.js",
+    "04-rendering.js",
+    "05-backup-recovery.js",
+    "06-sync-service.js",
+    "07-finance-ui.js",
+    "08-motion-dialogs.js",
+    "09-plan-ui.js",
+    "10-navigation.js",
+    "11-start.js"
+  ]
+}

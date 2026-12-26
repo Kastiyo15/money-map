@@ -1,0 +1,1 @@
+{"name":"money-map","private":true,"type":"module","scripts":{"build":"node tools/build.mjs","check":"node tools/build.mjs --check","test":"node myspace/test.cjs && node --test tests/*.test.cjs"}}
