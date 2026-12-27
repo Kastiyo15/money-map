@@ -306,20 +306,64 @@ function readEventFeed(storage,now=Date.now()){
   }catch{return {ok:false,reason:'unavailable'};}
 }
 
+// An independently consented companion snapshot. The original dates-only
+// envelope remains byte-for-byte compatible with older Calendar releases.
+const FEED_DETAIL_KEY='myspace.shared.events.v1.money-map.details';
+const FEED_DETAIL_MAX_BYTES=262144;
+const FEED_DETAIL_MAX_ROWS=1500;
+const detailFields=['contractVersion','producerAppId','feedUpdatedAt','expiresAt','currency','payments'];
+const paymentFields=['date','name','pence','kind','frequency'];
+const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+const frequencies=['weekly','fortnightly','fourweekly','monthly','quarterly','yearly'];
+function validPaymentDetails(value,feed,now=Date.now()){
+  if(!validEventFeed(feed,now)||Date.parse(feed.expiresAt)<=now||!exact(value,detailFields)||value.contractVersion!==1||
+    value.producerAppId!==FEED_PRODUCER||value.feedUpdatedAt!==feed.updatedAt||value.expiresAt!==feed.expiresAt||
+    !['GBP','EUR','USD'].includes(value.currency)||!Array.isArray(value.payments)||value.payments.length>FEED_DETAIL_MAX_ROWS)return false;
+  const expected=new Set(feed.dates),seen=new Set();
+  for(const p of value.payments){
+    if(!exact(p,paymentFields)||!expected.has(p.date)||typeof p.name!=='string'||!p.name.trim()||[...p.name].length>120||
+      !Number.isSafeInteger(p.pence)||p.pence<=0||p.pence>1000000000||!['expense','subscription'].includes(p.kind)||!frequencies.includes(p.frequency))return false;
+    seen.add(p.date);
+  }
+  return seen.size===expected.size;
+}
+function makePaymentDetails(feed,currency,payments,now=Date.now()){
+  const value={contractVersion:1,producerAppId:FEED_PRODUCER,feedUpdatedAt:feed.updatedAt,expiresAt:feed.expiresAt,currency,payments};
+  if(!validPaymentDetails(value,feed,now)||new TextEncoder().encode(JSON.stringify(value)).length>FEED_DETAIL_MAX_BYTES)throw Error('Invalid or oversized payment details.');
+  return value;
+}
+function readPaymentDetails(storage,feed,now=Date.now()){
+  try{
+    const raw=storage.getItem(FEED_DETAIL_KEY);
+    if(raw===null)return {ok:false,reason:'missing'};
+    if(typeof raw!=='string'||raw.length>FEED_DETAIL_MAX_BYTES||new TextEncoder().encode(raw).length>FEED_DETAIL_MAX_BYTES)return {ok:false,reason:'invalid'};
+    const value=JSON.parse(raw);
+    return validPaymentDetails(value,feed,now)?{ok:true,value}:{ok:false,reason:'invalid'};
+  }catch{return {ok:false,reason:'unavailable'};}
+}
+
 
 const PAYMENT_FEED_PREF='myspace.app.money-map.event-feed.v1';
-// Only explicitly dated, valid expense/subscription payments. One marker per
-// calendar day, no row identifiers, count, payee, amount, balance or category.
-function paymentDates(MP,saved,today){
+const PAYMENT_DETAIL_PREF='myspace.app.money-map.event-detail.v1';
+function eligible(MP,saved,today){
   if(!saved||saved.sample!==false)return null;
-  const dates=MP.upcoming(saved,today,FEED_DAYS-1).filter(x=>
-    x.pence>0&&(x.kind==='subs'||x.kind==='expenses'&&MP.groupOf(x.item)!=='Savings')).map(x=>x.date);
-  return [...new Set(dates)].sort();
+  return MP.upcoming(saved,today,FEED_DAYS-1).filter(x=>x.pence>0&&(x.kind==='subs'||x.kind==='expenses'&&MP.groupOf(x.item)!=='Savings'));
 }
-function createPaymentPublisher({storage=()=>globalThis.localStorage,locks=globalThis.navigator?.locks,hosted=true,clock=()=>Date.now(),today,readDates,onStatus=()=>{}}={}){
+function paymentSchedule(MP,saved,today,withDetails=false){
+  const rows=eligible(MP,saved,today);if(rows===null)return null;
+  const dates=[...new Set(rows.map(x=>x.date))].sort();
+  if(!withDetails)return {dates};
+  return {dates,currency:saved.currency,payments:rows.map(x=>({date:x.date,
+    name:[...String(x.item.name||'').trim()].slice(0,120).join('')||(x.kind==='subs'?'Subscription':'Expense'),
+    pence:x.pence,kind:x.kind==='subs'?'subscription':'expense',frequency:x.item.freq}))};
+}
+function paymentDates(MP,saved,today){return paymentSchedule(MP,saved,today)?.dates??null;}
+function createPaymentPublisher({storage=()=>globalThis.localStorage,locks=globalThis.navigator?.locks,hosted=true,clock=()=>Date.now(),today,readDates,readSchedule,onStatus=()=>{}}={}){
   const get=()=>typeof storage==='function'?storage():storage,supported=!!hosted&&!!locks?.request;
-  const enabled=()=>{try{return get().getItem(PAYMENT_FEED_PREF)==='yes';}catch{return false;}};
-  const remove=s=>{s.removeItem(FEED_KEY);};
+  const pref=key=>{try{return get().getItem(key)==='yes';}catch{return false;}};
+  const enabled=()=>pref(PAYMENT_FEED_PREF),detailEnabled=()=>enabled()&&pref(PAYMENT_DETAIL_PREF);
+  const removeDetails=s=>s.removeItem(FEED_DETAIL_KEY);
+  const remove=s=>{removeDetails(s);s.removeItem(FEED_KEY);};
   const fail=reason=>({ok:false,reason});
   function run(operation,allowWithoutLock=false){
     const safe=()=>{try{return operation(get());}catch{return fail('storage-unavailable');}};
@@ -327,18 +371,25 @@ function createPaymentPublisher({storage=()=>globalThis.localStorage,locks=globa
     return Promise.resolve(allowWithoutLock&&hosted?safe():fail('coordination-unavailable'));
   }
   function publish(s){
-    if(!enabled()){remove(s);return {ok:true,reason:'disabled'};}
+    if(!enabled()){remove(s);s.removeItem(PAYMENT_DETAIL_PREF);return {ok:true,reason:'disabled'};}
     try{
-      const date=today(),dates=readDates(date);
+      const date=today(),detail=detailEnabled(),schedule=readSchedule?readSchedule(date,detail):{dates:readDates(date)},dates=schedule?.dates??null;
       if(dates===null){remove(s);return {ok:true,reason:'no-data'};}
-      const now=clock(),value=makeEventFeed(dates,date,now),prior=readEventFeed(s,now);
+      const now=clock(),prior=readEventFeed(s,now);let value=makeEventFeed(dates,date,now),unchanged=false;
       if(prior.ok){
         const old=prior.value,age=now-Date.parse(old.updatedAt);
         if(age< -1000){remove(s);return fail('clock-changed');}
-        if(age<300000&&old.coverageStart===value.coverageStart&&JSON.stringify(old.dates)===JSON.stringify(value.dates))return {ok:true,reason:'published'};
-        if(age<=0){const stamp=Date.parse(old.updatedAt)+1;value.updatedAt=new Date(stamp).toISOString();value.expiresAt=new Date(stamp+Date.parse(value.expiresAt)-now).toISOString();}
+        if(age<300000&&old.coverageStart===value.coverageStart&&JSON.stringify(old.dates)===JSON.stringify(value.dates)){value=old;unchanged=true;}
+        else if(age<=0){const stamp=Date.parse(old.updatedAt)+1;value.updatedAt=new Date(stamp).toISOString();value.expiresAt=new Date(stamp+Date.parse(value.expiresAt)-now).toISOString();}
       }
-      s.setItem(FEED_KEY,JSON.stringify(value));return {ok:true,reason:'published'};
+      // Detail edits can occur without a change to the set of dates. Refresh the
+      // companion independently, but ensure it matches the current base envelope.
+      let raw=null,detailFailed=false;
+      if(detail){try{raw=JSON.stringify(makePaymentDetails(value,schedule.currency,schedule.payments,now));}catch{detailFailed=true;}}
+      if(!unchanged){removeDetails(s);s.setItem(FEED_KEY,JSON.stringify(value));}
+      if(raw===null)removeDetails(s);
+      else if(s.getItem(FEED_DETAIL_KEY)!==raw){try{s.setItem(FEED_DETAIL_KEY,raw);}catch{removeDetails(s);detailFailed=true;}}
+      return {ok:true,reason:detailFailed?'detail-unavailable':'published',detail:raw!==null&&!detailFailed};
     }catch{try{remove(s);}catch{}return fail('data-unavailable');}
   }
   let pending=null,queued=false;
@@ -351,13 +402,21 @@ function createPaymentPublisher({storage=()=>globalThis.localStorage,locks=globa
   }
   async function change(value){
     const result=await run(s=>{
-      if(!value){remove(s);s.removeItem(PAYMENT_FEED_PREF);return {ok:true,reason:'disabled'};}
+      if(!value){remove(s);s.removeItem(PAYMENT_DETAIL_PREF);s.removeItem(PAYMENT_FEED_PREF);return {ok:true,reason:'disabled'};}
       s.setItem(PAYMENT_FEED_PREF,'yes');return publish(s);
     },!value);
     return notify(result);
   }
-  return {supported,enabled,refresh,change};
+  async function changeDetail(value){
+    const result=await run(s=>{
+      if(!value){removeDetails(s);s.removeItem(PAYMENT_DETAIL_PREF);return {ok:true,reason:'detail-disabled'};}
+      if(!enabled())return fail('sharing-disabled');
+      s.setItem(PAYMENT_DETAIL_PREF,'yes');return publish(s);
+    },!value);
+    return notify(result);
+  }
+  return {supported,enabled,detailEnabled,refresh,change,changeDetail};
 }
 
-return {createPaymentPublisher,paymentDates,PAYMENT_FEED_PREF,FEED_KEY};
+return {createPaymentPublisher,paymentDates,paymentSchedule,PAYMENT_FEED_PREF,PAYMENT_DETAIL_PREF,FEED_KEY};
 })();

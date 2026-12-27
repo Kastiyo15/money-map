@@ -32,26 +32,28 @@
 
   function paintPaymentFeed(result) {
     if(!paymentFeed)return;
-    var box=$('#calendar-feed-share'),note=$('#calendar-feed-status');
+    var box=$('#calendar-feed-share'),detail=$('#calendar-feed-detail'),note=$('#calendar-feed-status');
     box.checked=paymentFeed.enabled();box.disabled=!paymentFeed.supported&&!box.checked;
+    detail.checked=paymentFeed.detailEnabled();detail.disabled=!box.checked||(!paymentFeed.supported&&!detail.checked);
     note.textContent=result&&!result.ok?'Calendar feed unavailable ('+result.reason+'). No new events published.':
-      !box.checked?'Sharing is off.':result?.reason==='no-data'?'Sharing is enabled, but there is no eligible saved data.':'Sharing scheduled payment days on this device.';
+      !box.checked?'Sharing is off.':result?.reason==='no-data'?'Sharing is enabled, but there is no eligible saved data.':result?.reason==='detail-unavailable'?'Payment days shared, but details are unavailable.':detail.checked?'Sharing payment days and optional details on this device.':'Sharing scheduled payment days on this device.';
   }
   function revokePaymentFeed(){if(paymentFeed)paymentFeed.change(false);}
   function initPaymentFeed(){
     var hosted=location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname));
-    paymentFeed=MoneyMapEventFeed.createPaymentPublisher({hosted,today:todayISO,readDates:function(date){
+    paymentFeed=MoneyMapEventFeed.createPaymentPublisher({hosted,today:todayISO,readSchedule:function(date,withDetails){
       var saved=loadLocal();
       if(readOnly||saved.kind!=='ok'||saved.state.sample)return null;
-      return MoneyMapEventFeed.paymentDates(MP,saved.state,date);
+      return MoneyMapEventFeed.paymentSchedule(MP,saved.state,date,withDetails);
     },onStatus:paintPaymentFeed});
     var box=$('#calendar-feed-share');
-    box.addEventListener('change',function(){var value=box.checked;box.disabled=true;paymentFeed.change(value);});
+    box.addEventListener('change',function(){var value=box.checked;box.disabled=true;$('#calendar-feed-detail').disabled=true;paymentFeed.change(value);});
+    $('#calendar-feed-detail').addEventListener('change',function(){var detail=this;detail.disabled=true;paymentFeed.changeDetail(detail.checked);});
     window.addEventListener('focus',function(){paymentFeed.refresh();});
     document.addEventListener('visibilitychange',function(){if(!document.hidden)paymentFeed.refresh();});
     window.addEventListener('storage',function(e){
       if(e.key===K.sync){revokePaymentFeed();return;}
-      if(e.key===null||e.key===K.data||e.key===MoneyMapEventFeed.PAYMENT_FEED_PREF)paymentFeed.refresh();
+      if(e.key===null||e.key===K.data||e.key===MoneyMapEventFeed.PAYMENT_FEED_PREF||e.key===MoneyMapEventFeed.PAYMENT_DETAIL_PREF)paymentFeed.refresh();
     });
     if(hosted)window.setInterval(function(){if(!document.hidden)paymentFeed.refresh();},300000);
     paintPaymentFeed();if(hosted)paymentFeed.refresh();

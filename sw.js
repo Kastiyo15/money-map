@@ -1,5 +1,5 @@
 // Generated.
-const RELEASE="e5ab88dae5f38dc462c3";
+const RELEASE="7a458f18bd9ae17ca43e";
 const FILES=[
   "app.json",
   "assets/icon-192.png",

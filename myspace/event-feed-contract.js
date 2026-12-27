@@ -43,3 +43,39 @@ export function readEventFeed(storage,now=Date.now()){
     return {ok:true,value};
   }catch{return {ok:false,reason:'unavailable'};}
 }
+
+// An independently consented companion snapshot. The original dates-only
+// envelope remains byte-for-byte compatible with older Calendar releases.
+export const FEED_DETAIL_KEY='myspace.shared.events.v1.money-map.details';
+export const FEED_DETAIL_MAX_BYTES=262144;
+export const FEED_DETAIL_MAX_ROWS=1500;
+const detailFields=['contractVersion','producerAppId','feedUpdatedAt','expiresAt','currency','payments'];
+const paymentFields=['date','name','pence','kind','frequency'];
+const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+const frequencies=['weekly','fortnightly','fourweekly','monthly','quarterly','yearly'];
+export function validPaymentDetails(value,feed,now=Date.now()){
+  if(!validEventFeed(feed,now)||Date.parse(feed.expiresAt)<=now||!exact(value,detailFields)||value.contractVersion!==1||
+    value.producerAppId!==FEED_PRODUCER||value.feedUpdatedAt!==feed.updatedAt||value.expiresAt!==feed.expiresAt||
+    !['GBP','EUR','USD'].includes(value.currency)||!Array.isArray(value.payments)||value.payments.length>FEED_DETAIL_MAX_ROWS)return false;
+  const expected=new Set(feed.dates),seen=new Set();
+  for(const p of value.payments){
+    if(!exact(p,paymentFields)||!expected.has(p.date)||typeof p.name!=='string'||!p.name.trim()||[...p.name].length>120||
+      !Number.isSafeInteger(p.pence)||p.pence<=0||p.pence>1000000000||!['expense','subscription'].includes(p.kind)||!frequencies.includes(p.frequency))return false;
+    seen.add(p.date);
+  }
+  return seen.size===expected.size;
+}
+export function makePaymentDetails(feed,currency,payments,now=Date.now()){
+  const value={contractVersion:1,producerAppId:FEED_PRODUCER,feedUpdatedAt:feed.updatedAt,expiresAt:feed.expiresAt,currency,payments};
+  if(!validPaymentDetails(value,feed,now)||new TextEncoder().encode(JSON.stringify(value)).length>FEED_DETAIL_MAX_BYTES)throw Error('Invalid or oversized payment details.');
+  return value;
+}
+export function readPaymentDetails(storage,feed,now=Date.now()){
+  try{
+    const raw=storage.getItem(FEED_DETAIL_KEY);
+    if(raw===null)return {ok:false,reason:'missing'};
+    if(typeof raw!=='string'||raw.length>FEED_DETAIL_MAX_BYTES||new TextEncoder().encode(raw).length>FEED_DETAIL_MAX_BYTES)return {ok:false,reason:'invalid'};
+    const value=JSON.parse(raw);
+    return validPaymentDetails(value,feed,now)?{ok:true,value}:{ok:false,reason:'invalid'};
+  }catch{return {ok:false,reason:'unavailable'};}
+}
