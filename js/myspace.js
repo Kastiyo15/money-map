@@ -257,3 +257,107 @@ function reminderContents(upcoming) {
 
 return {createMySpace,reminderContents};
 })();
+
+var MoneyMapEventFeed=(function(){
+"use strict";
+// MySpace local event feed v1. Independent from the widget and viewer contracts.
+// First producer: Money Map. Only one generic marker per scheduled payment DAY;
+// the payload deliberately cannot contain titles, counts, amounts or source IDs.
+const FEED_PRODUCER='money-map';
+const FEED_KEY='myspace.shared.events.v1.money-map';
+const FEED_SOURCE_ID='feed:money-map';
+const FEED_DAYS=90;
+const FEED_TTL=7*86400000;
+const FEED_MAX_BYTES=16384;
+const fields=['contractVersion','producerAppId','updatedAt','expiresAt','coverageStart','coverageEndExclusive','dates'];
+const dayMs=86400000;
+const civil=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d>='1900-01-01'&&d<='2201-12-31'&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+const utc=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString()===d;
+function feedAddDays(date,days){
+  if(!civil(date)||!Number.isSafeInteger(days))throw Error('Invalid feed date.');
+  const result=new Date(Date.parse(date+'T00:00:00Z')+days*dayMs).toISOString().slice(0,10);
+  if(!civil(result))throw Error('Date outside supported feed bounds.');
+  return result;
+}
+function validEventFeed(v,now=Date.now()){
+  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==fields.length||!fields.every(k=>Object.hasOwn(v,k))||
+    v.contractVersion!==1||v.producerAppId!==FEED_PRODUCER||!utc(v.updatedAt)||!utc(v.expiresAt)||!civil(v.coverageStart)||!civil(v.coverageEndExclusive))return false;
+  const updated=Date.parse(v.updatedAt),expires=Date.parse(v.expiresAt),start=Date.parse(v.coverageStart+'T00:00:00Z'),end=Date.parse(v.coverageEndExclusive+'T00:00:00Z');
+  if(updated>now+300000||expires<=updated||expires-updated>FEED_TTL||end-start!==FEED_DAYS*dayMs||Math.abs(start-updated)>2*dayMs)return false;
+  if(!Array.isArray(v.dates)||v.dates.length>FEED_DAYS)return false;
+  return v.dates.every((d,i)=>civil(d)&&d>=v.coverageStart&&d<v.coverageEndExclusive&&(i===0||v.dates[i-1]<d));
+}
+function makeEventFeed(dates,coverageStart,now=Date.now()){
+  if(!Array.isArray(dates)||!dates.every(civil))throw Error('Invalid payment dates.');
+  const v={contractVersion:1,producerAppId:FEED_PRODUCER,updatedAt:new Date(now).toISOString(),expiresAt:new Date(now+FEED_TTL).toISOString(),
+    coverageStart,coverageEndExclusive:feedAddDays(coverageStart,FEED_DAYS),dates:[...new Set(dates)].sort()};
+  if(!validEventFeed(v,now))throw Error('Invalid feed coverage.');
+  return v;
+}
+function readEventFeed(storage,now=Date.now()){
+  try{
+    const raw=storage.getItem(FEED_KEY);
+    if(raw===null)return {ok:false,reason:'missing'};
+    if(typeof raw!=='string'||raw.length>FEED_MAX_BYTES||new TextEncoder().encode(raw).length>FEED_MAX_BYTES)return {ok:false,reason:'invalid'};
+    const value=JSON.parse(raw);
+    if(!validEventFeed(value,now))return {ok:false,reason:'invalid'};
+    if(Date.parse(value.expiresAt)<=now)return {ok:false,reason:'expired'};
+    return {ok:true,value};
+  }catch{return {ok:false,reason:'unavailable'};}
+}
+
+
+const PAYMENT_FEED_PREF='myspace.app.money-map.event-feed.v1';
+// Only explicitly dated, valid expense/subscription payments. One marker per
+// calendar day, no row identifiers, count, payee, amount, balance or category.
+function paymentDates(MP,saved,today){
+  if(!saved||saved.sample!==false)return null;
+  const dates=MP.upcoming(saved,today,FEED_DAYS-1).filter(x=>
+    x.pence>0&&(x.kind==='subs'||x.kind==='expenses'&&MP.groupOf(x.item)!=='Savings')).map(x=>x.date);
+  return [...new Set(dates)].sort();
+}
+function createPaymentPublisher({storage=()=>globalThis.localStorage,locks=globalThis.navigator?.locks,hosted=true,clock=()=>Date.now(),today,readDates,onStatus=()=>{}}={}){
+  const get=()=>typeof storage==='function'?storage():storage,supported=!!hosted&&!!locks?.request;
+  const enabled=()=>{try{return get().getItem(PAYMENT_FEED_PREF)==='yes';}catch{return false;}};
+  const remove=s=>{s.removeItem(FEED_KEY);};
+  const fail=reason=>({ok:false,reason});
+  function run(operation,allowWithoutLock=false){
+    const safe=()=>{try{return operation(get());}catch{return fail('storage-unavailable');}};
+    if(supported)return Promise.resolve().then(()=>locks.request('myspace-event-feed-v1-money-map',{mode:'exclusive'},safe)).catch(()=>fail('coordination-unavailable'));
+    return Promise.resolve(allowWithoutLock&&hosted?safe():fail('coordination-unavailable'));
+  }
+  function publish(s){
+    if(!enabled()){remove(s);return {ok:true,reason:'disabled'};}
+    try{
+      const date=today(),dates=readDates(date);
+      if(dates===null){remove(s);return {ok:true,reason:'no-data'};}
+      const now=clock(),value=makeEventFeed(dates,date,now),prior=readEventFeed(s,now);
+      if(prior.ok){
+        const old=prior.value,age=now-Date.parse(old.updatedAt);
+        if(age< -1000){remove(s);return fail('clock-changed');}
+        if(age<300000&&old.coverageStart===value.coverageStart&&JSON.stringify(old.dates)===JSON.stringify(value.dates))return {ok:true,reason:'published'};
+        if(age<=0){const stamp=Date.parse(old.updatedAt)+1;value.updatedAt=new Date(stamp).toISOString();value.expiresAt=new Date(stamp+Date.parse(value.expiresAt)-now).toISOString();}
+      }
+      s.setItem(FEED_KEY,JSON.stringify(value));return {ok:true,reason:'published'};
+    }catch{try{remove(s);}catch{}return fail('data-unavailable');}
+  }
+  let pending=null,queued=false;
+  function notify(result){onStatus(result);return result;}
+  function refresh(){
+    if(!hosted)return Promise.resolve(fail('direct-file'));
+    if(pending){queued=true;return pending;}
+    pending=(async()=>{let result;do{queued=false;result=await run(publish);}while(queued);return notify(result);})().finally(()=>{pending=null;});
+    return pending;
+  }
+  async function change(value){
+    const result=await run(s=>{
+      if(!value){remove(s);s.removeItem(PAYMENT_FEED_PREF);return {ok:true,reason:'disabled'};}
+      s.setItem(PAYMENT_FEED_PREF,'yes');return publish(s);
+    },!value);
+    return notify(result);
+  }
+  return {supported,enabled,refresh,change};
+}
+
+return {createPaymentPublisher,paymentDates,PAYMENT_FEED_PREF,FEED_KEY};
+})();

@@ -1,0 +1,7 @@
+# CAL-16 — Calendar event feed
+
+Apply this changes-only archive on top of the latest Money Map INF-6/7 update. Apply the companion Calendar CAL-16 patch to Calendar v1.1.0. No data migration; retain existing files and local data.
+
+In Money Map Settings, enable Calendar feed only if you want to share scheduled payment dates with trusted apps on this browser origin. In Calendar Settings → Event feeds, enable Money Map independently. The published local snapshot contains one generic marker per payment day, for 90 days from today, with seven-day expiry. It covers dated positive expenses (except Savings) and subscriptions from committed non-sample data. No amount, payee, payment count, account, balance, title, token or private ID is published. Exact schedule dates are still personal information; same-origin storage is not a security boundary. No remote service, sync or background push is added. Turning off sharing removes the snapshot; connecting/disconnecting the sync account revokes consent. The direct-file fallback cannot publish.
+
+Run `npm run build`, `npm run check` and `npm test`. All passed (48 self-checks and 8 Node tests). Test using synthetic disposable browser data: both switches independently, recurring monthly dates, same-day duplicates, edits/deletion, sample data, account switching, two tabs, expire/revoke, direct-file fallback, same-origin embedded and standalone mode. Native browser/device acceptance remains pending.

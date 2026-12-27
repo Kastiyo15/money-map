@@ -19,14 +19,42 @@
   var isObj = MP.isObj;
 
   var state, rev = 0, storageOk = true, readOnly = false, readOnlyReason = '', memPass = null, cfg = null, engine = null;
-  var tabId = MP.newId(), myspace = null;
-  function refreshMySpace() { if (myspace) myspace.refresh(); }
+  var tabId = MP.newId(), myspace = null, paymentFeed = null;
+  function refreshMySpace() { if (myspace) myspace.refresh(); if(paymentFeed)paymentFeed.refresh(); }
   function initMySpace() {
     myspace = MoneyMapMySpace.createMySpace({appId:'money-map',widgets:['next-reminder'],dataKey:K.data,configKey:K.sync,accountId:function(){try{var c=JSON.parse(localStorage.getItem(K.sync)||'{}');return JSON.stringify([c.repo||'',!!c.token]);}catch{return ''; }},readContents:function(){
       var saved = loadLocal();
       if (saved.kind !== 'ok' || saved.state.sample) return null;
       return MoneyMapMySpace.reminderContents(MP.upcoming(saved.state,todayISO(),7));
     }});
+  }
+
+  function paintPaymentFeed(result) {
+    if(!paymentFeed)return;
+    var box=$('#calendar-feed-share'),note=$('#calendar-feed-status');
+    box.checked=paymentFeed.enabled();box.disabled=!paymentFeed.supported&&!box.checked;
+    note.textContent=result&&!result.ok?'Calendar feed unavailable ('+result.reason+'). No new events published.':
+      !box.checked?'Sharing is off.':result?.reason==='no-data'?'Sharing is enabled, but there is no eligible saved data.':'Sharing scheduled payment days on this device.';
+  }
+  function revokePaymentFeed(){if(paymentFeed)paymentFeed.change(false);}
+  function initPaymentFeed(){
+    var hosted=location.protocol==='https:'||(location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname));
+    paymentFeed=MoneyMapEventFeed.createPaymentPublisher({hosted,today:todayISO,readDates:function(date){
+      var saved=loadLocal();
+      if(readOnly||saved.kind!=='ok'||saved.state.sample)return null;
+      return MoneyMapEventFeed.paymentDates(MP,saved.state,date);
+    },onStatus:paintPaymentFeed});
+    var box=$('#calendar-feed-share');
+    box.addEventListener('change',function(){var value=box.checked;box.disabled=true;paymentFeed.change(value);});
+    window.addEventListener('focus',function(){paymentFeed.refresh();});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)paymentFeed.refresh();});
+    window.addEventListener('storage',function(e){
+      if(e.key===K.sync){revokePaymentFeed();return;}
+      if(e.key===null||e.key===K.data||e.key===MoneyMapEventFeed.PAYMENT_FEED_PREF)paymentFeed.refresh();
+    });
+    if(hosted)window.setInterval(function(){if(!document.hidden)paymentFeed.refresh();},300000);
+    paintPaymentFeed();if(hosted)paymentFeed.refresh();
+    else $('#calendar-feed-status').textContent='Calendar sharing requires the hosted app on the same origin.';
   }
 
   /* ---------- formatting (all money is held in pence) ---------- */

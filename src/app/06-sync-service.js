@@ -89,7 +89,7 @@
       .then(function () {
         cfg = { repo: repo, token: token, pass: null };
         lsSet(K.sync, JSON.stringify({ repo: repo, token: token }));
-        if(myspace) myspace.accountChanged();
+        if(myspace) myspace.accountChanged(); revokePaymentFeed();
         setPass(pass, remember);
         engine.reset();
         syMsg('Connected. Doing the first sync…');
@@ -111,7 +111,7 @@
   function disconnect(quiet) {
     engine.reset();
     cfg = null; forgetPassEverywhere(); lsRemove(K.sync);
-    if(myspace) myspace.accountChanged();
+    if(myspace) myspace.accountChanged(); revokePaymentFeed();
     setStatus('local');
     if (!quiet) { closeIf('#syncDlg'); toast('This device is disconnected. Your numbers stay here and in the cloud.'); }
   }

@@ -14,7 +14,7 @@
     else state = sampleState();
 
     loadCfg(); makeEngine();
-    initMySpace(); initRecoveryStatus();
+    initMySpace(); initRecoveryStatus(); initPaymentFeed();
     wire(); renderAll(); showView(location.hash.slice(1), false);
     if (!storageOk) setStatus('bad', 'Not saving');
     else if (readOnly) setStatus('readonly');

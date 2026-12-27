@@ -11,7 +11,8 @@ await emit('js/core.js','// Generated from src/core; npm run build.\nvar MP = (f
 await emit('js/app.js','// Generated from src/app; npm run build.\n(function () {'+await join('app')+'})();\n');
 const strip=s=>s.replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'');
 const pieces=await Promise.all(['platform/contracts.js','widgets/widgets.js','bridge.js','money-map.js'].map(f=>read('myspace/'+f)));
-await emit('js/myspace.js',await read('myspace/recovery-contract.js')+'\n// Generated pinned MySpace integration.\nvar MoneyMapMySpace=(function(){\n"use strict";\n'+pieces.map(strip).join('\n')+'\nreturn {createMySpace,reminderContents};\n})();\n');
+const eventFeed=await Promise.all(['event-feed-contract.js','event-feed.js'].map(f=>read('myspace/'+f)));
+await emit('js/myspace.js',await read('myspace/recovery-contract.js')+'\n// Generated pinned MySpace integration.\nvar MoneyMapMySpace=(function(){\n"use strict";\n'+pieces.map(strip).join('\n')+'\nreturn {createMySpace,reminderContents};\n})();\n'+ '\nvar MoneyMapEventFeed=(function(){\n"use strict";\n'+eventFeed.map(strip).join('\n')+'\nreturn {createPaymentPublisher,paymentDates,PAYMENT_FEED_PREF,FEED_KEY};\n})();\n');
 const html=await read('index.html');
 const files=['index.html','app.json','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','css/app.css','js/theme.js','js/core.js','js/myspace.js','js/app.js','js/selftest.js','js/offline.js'];
 const hash=createHash('sha256');for(const file of files.sort())hash.update(file).update(await readFile(file));hash.update(await readFile('tools/sw-runtime.js'));

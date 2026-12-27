@@ -3,7 +3,7 @@
   "id": "money-map",
   "name": "Money Map",
   "description": "Personal finance planner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry": "./",
   "icon": "wallet",
   "category": "finance",
