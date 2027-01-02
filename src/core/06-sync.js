@@ -16,6 +16,7 @@
     function setMeta(m) { d.store.set(d.metaKey, JSON.stringify(m)); }
     function cfg() { return d.config() || {}; }
     function needsUpload(cur, m) {
+      if (cur.state.sample) return false;          // made-up figures never leave the device
       if (isPristine(cur.state) && !m.baseSha) return false;
       return m.baseRev !== cur.rev && compareKey(cur.state) !== m.baseKey;
     }
@@ -92,6 +93,7 @@
 
     function push(sha) {
       var cur = d.getLocal(), key = compareKey(cur.state);
+      if (cur.state.sample) return Promise.resolve('paused');
       var m = meta(); m.pending = { rev: cur.rev, key: key }; setMeta(m);
       return encryptLocal(cur.state).then(function (text) { return putFile(FILE, text, sha); })
         .then(function (newSha) { setBase(newSha, cur.rev, key); return 'pushed'; });
@@ -156,6 +158,7 @@
       if (!c.pass) return Promise.reject(E('pass', 'Enter your passphrase to sync on this device.'));
       if (d.isReadOnly && d.isReadOnly()) return Promise.reject(E('readonly', 'Sync is paused while this page is read-only.'));
       var start = d.getLocal();
+      if (start.state.sample && meta().baseSha) return Promise.resolve('paused');   // leave the real cloud copy alone
       return getFile(FILE).then(function (remote) {
         if (!remote) return handleMissing(start, manual);
         return decryptRemote(remote.text).then(function (rs) { return handleRemote(remote.sha, rs, start, manual); });
@@ -210,7 +213,7 @@
       var p = withLock(function () {
         return attempt(isManual, 0).then(function (r) { return checkLegacy(isManual).then(function () { return r; }); });
       }).then(function (r) {
-        st.backoff = 0; st.lastError = null; d.onStatus(r === 'off' ? 'off' : 'ok'); return r;
+        st.backoff = 0; st.lastError = null; d.onStatus(r === 'off' || r === 'paused' ? r : 'ok'); return r;
       }, function (e) { fail(e); return 'error'; }).then(function (r) {
         st.running = false; st.current = null;
         var again = st.again; st.again = false;

@@ -26,15 +26,18 @@
   function isaHTML(full) {
     var r = MP.isaStatus(state, todayISO());
     if (!r.any) return '<p class="empty-msg">Open the options on a savings item in Plan and choose which ISA it counts towards, then add what you’ve already paid in this tax year.</p>' +
-      (full ? '<button class="btn" type="button" data-isa-set>Set allowances</button>' : '');
+      (full ? '<button class="btn" type="button" data-isa-set>Update ISA figures</button>' : '');
     var scale = Math.max(r.limit, r.total) || 1, w = function (v) { return (v / scale * 100).toFixed(2) + '%'; };
     var bar = '<div class="isa-bar" role="img" aria-label="' + esc('Used ' + fmt(r.total) + ' of ' + fmt(r.limit)) + '"><i style="width:' + w(r.paidTotal) + ';background:var(--g-emerald)"></i><i style="width:' + w(r.plannedTotal) + ';background:var(--g-gold-soft)"></i>' +
       (r.total > r.limit ? '<span class="lim" style="left:' + w(r.limit) + '"></span>' : '') + '</div>' +
       '<div class="isa-key"><span><i style="background:var(--g-emerald)"></i>Paid in ' + esc(fmt(r.paidTotal)) + '</span><span><i style="background:var(--g-gold-soft)"></i>Planned ' + esc(fmt(r.plannedTotal)) + '</span></div>';
-    var head = '<div class="isa-top"><div class="big-fig' + (r.over ? ' neg' : ' gold') + '">' + moneyHTML(r.total) + '<small>of ' + esc(fmt(r.limit)) + '</small></div>' + (full ? '<button class="btn" type="button" data-isa-set>Set allowances</button>' : '') + '</div>';
+    var head = '<div class="isa-top"><div class="big-fig' + (r.over ? ' neg' : ' gold') + '">' + moneyHTML(r.total) + '<small>of ' + esc(fmt(r.limit)) + '</small></div>' + (full ? '<button class="btn" type="button" data-isa-set>Update ISA figures</button>' : '') + '</div>';
     if (!full) return head + bar + (r.over ? '<p class="warn-line">Your plan is <b>' + esc(fmt(r.total - r.limit)) + '</b> over this year’s allowance.</p>' : '<p class="isa-rem"><b>' + esc(fmt(r.remaining)) + '</b> remaining</p>');
     var note = r.over ? '<p class="warn-line">Your plan puts <b>' + esc(fmt(r.total - r.limit)) + '</b> over this year’s allowance. Reduce a payment or move it to a date after 5 April.</p>'
       : '<p class="run-note"><b>' + esc(fmt(r.remaining)) + '</b> would be left unused by ' + esc(fmtDay(r.end, true)) + '. Unused allowance doesn’t carry over. ' + r.daysLeft + ' days left in ' + esc(r.label) + '.</p>';
+    if (r.asOf) note += '<p class="run-note">Paid in is what you confirmed on ' + esc(fmtDay(r.asOf, true)) + (r.sinceTotal ? ', plus <b>' + esc(fmt(r.sinceTotal)) + '</b> of planned payments since.' : '.') + '</p>';
+    else if (r.sinceTotal) note += '<p class="run-note">Paid in assumes the dated payments in your plan have gone out since 6 April. Update your ISA figures to confirm the real amount.</p>';
+    if (r.startYear === 2026) note += '<p class="run-note">From 6 April 2027 you can pay £12,000 a year into cash ISAs if you’re under 65. That limit is applied here automatically, and you can change it then.</p>';
     var facts = '<dl class="facts">' + MP.ISA_KEYS.map(function (k) {
       var x = r.rows[k]; if (!x.total) return '';
       return '<div><dt>' + esc(MP.ISA_LABEL[k]) + '</dt><dd>' + esc(fmt(x.paid)) + ' paid + ' + esc(fmt(x.planned)) + ' planned = ' + esc(fmt(x.total)) + '</dd></div>';
@@ -44,6 +47,13 @@
       (r.cashLimit !== null ? '<div><dt>Cash ISA limit</dt><dd class="' + (r.cashOver ? 'neg' : '') + '">' + esc(fmt(r.rows.cash.total)) + ' of ' + esc(fmt(r.cashLimit)) + (r.cashOver ? ', over the limit' : '') + '</dd></div>' : '') + '</dl>' +
       '<p class="dlg-hint">Payments with a date land on their real dates. Others are spread evenly. These are your plan’s amounts, not figures from your accounts.</p>';
     return head + bar + note + facts;
+  }
+  /* Before a payment that counts towards an ISA is removed, bank what it has already paid so the total doesn't drop. */
+  function settleIsa(item) {
+    if (!item.isa) return;
+    var r = MP.isaStatus(state, todayISO()); if (!r || !r.sinceTotal) return;
+    var p = { asOf: todayISO() }; MP.ISA_KEYS.forEach(function (k) { p[k] = r.rows[k].paid ? r.rows[k].paid / 100 : ''; });
+    state.isa.paid[String(r.startYear)] = p;
   }
   function renderOvCards() {
     $('#ovRunway').innerHTML = runwayHTML(false); $('#ovIsa').innerHTML = isaHTML(false);
@@ -55,7 +65,8 @@
   }
   function renderNwRunway() { $('#nwRunway').innerHTML = runwayHTML(true); }
   function openIsa() {
-    var r = MP.isaStatus(state, todayISO()), isa = state.isa, paid = isa.paid[String(r.startYear)] || {}; setSyms();
+    var r = MP.isaStatus(state, todayISO()), isa = MP.isaLimits(state.isa, r.startYear), entry = state.isa.paid[String(r.startYear)], paid = {}; setSyms();
+    MP.ISA_KEYS.forEach(function (k) { paid[k] = r.rows[k].paid || (entry && entry[k] !== '') ? r.rows[k].paid / 100 : ''; });
     $('#isaYear').textContent = r.label;
     $('#iLimit').value = String(isa.limit); $('#iLisa').value = String(isa.lisaLimit); $('#iCash').value = isa.cashLimit === '' ? '' : String(isa.cashLimit);
     $('#iPaidCash').value = paid.cash === undefined || paid.cash === '' ? '' : String(paid.cash); $('#iPaidSs').value = paid.ss === undefined || paid.ss === '' ? '' : String(paid.ss); $('#iPaidLisa').value = paid.lisa === undefined || paid.lisa === '' ? '' : String(paid.lisa);
@@ -70,8 +81,9 @@
       v[fields[i][0]] = p.state === 'ok' ? p.pence / 100 : '';
     }
     var year = String(MP.isaStatus(state, todayISO()).startYear), paid = Object.assign({}, state.isa.paid);
-    paid[year] = { cash: v['#iPaidCash'], ss: v['#iPaidSs'], lisa: v['#iPaidLisa'] };
-    state.isa = MP.normIsa(Object.assign({}, state.isa, { limit: v['#iLimit'], lisaLimit: v['#iLisa'], cashLimit: v['#iCash'], paid: paid }));
-    settle('#isaDlg', '#iSave'); save(); renderOutputs(); toast('Allowances saved.');
+    if (paid[year] || ['#iPaidCash', '#iPaidSs', '#iPaidLisa'].some(function (k) { return v[k] !== ''; })) paid[year] = { cash: v['#iPaidCash'], ss: v['#iPaidSs'], lisa: v['#iPaidLisa'], asOf: todayISO() };
+    var limits = Object.assign({}, state.isa.limits); limits[year] = { limit: v['#iLimit'], lisaLimit: v['#iLisa'], cashLimit: v['#iCash'] };
+    state.isa = MP.normIsa(Object.assign({}, state.isa, { limits: limits, paid: paid }));
+    settle('#isaDlg', '#iSave'); save(); renderOutputs(); toast('ISA figures saved.');
   }
 

@@ -28,12 +28,12 @@
       getLocal: function () { return { state: state, rev: rev }; },
       applyRemote: function (rs, message) {
         var keep = state.lastBackup;
-        state = MP.normState(MP.clone(rs)); state.sample = false; state.lastBackup = keep;
+        state = MP.normState(MP.clone(rs)); state.sample = false; state.lastBackup = keep; MP.stampDates(state, todayISO());
         rev += 1; writeData(); renderAll();
         if (message) toast(message + ' The previous copy is under Earlier versions.');
         return rev;
       },
-      snapshot: function (reason, st) { takeSnapshot(reason, st); },
+      snapshot: function (reason, st) { if (!takeSnapshot(reason, st)) throw new Error('There isn’t room on this device to keep a copy of your numbers first, so nothing was changed. Download a backup, then sync again.'); },
       askConflict: ask,
       onStatus: function (kind, msg) {
         setStatus(kind, msg);
@@ -104,7 +104,7 @@
           syMsg('That passphrase doesn’t match your existing cloud data. Nothing was changed. Try again.', 'bad');
           return;
         }
-        if (e) syMsg(e.message, 'bad'); else syMsg('All synced. Changes now sync automatically.', 'ok');
+        if (e) syMsg(e.message, 'bad'); else if (state.sample) syMsg('Connected. Nothing is uploaded while sample figures are showing.', 'ok'); else syMsg('All synced. Changes now sync automatically.', 'ok');
       })
       .catch(function (e) { syMsg(e instanceof TypeError ? 'Can’t reach GitHub. Check your connection.' : e.message, 'bad'); });
   }

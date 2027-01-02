@@ -18,6 +18,14 @@
     if (pence > MAX_AMOUNT_PENCE) return bad('Amounts over 10,000,000 aren’t supported.');
     return { state: 'ok', pence: pence };
   }
+  /* Account balances can be overdrawn, so a leading minus is allowed here and nowhere else. */
+  function parseBalance(raw) {
+    var s = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw.trim() : raw;
+    if (typeof s !== 'string' || !/^[-\u2212]/.test(s)) return parseAmount(raw);
+    var p = parseAmount(s.slice(1));
+    if (p.state === 'empty') return bad('Enter an amount like -250.00.');
+    return p.state === 'ok' ? { state: 'ok', pence: p.pence ? -p.pence : 0 } : p;
+  }
   /* Rounding policy: the yearly amount is exact (amount x payments per year).
      The monthly figure is yearly / 12, rounded once per line to the nearest
      penny (halves round up). Every total is the sum of the line figures, so
@@ -34,8 +42,20 @@
   function groupOf(e) { return EXP_CATS.indexOf(e.cat) > -1 ? e.cat : 'Other'; }
   /* Income marked "before deductions" has payroll deductions taken off to give take-home pay.
      If all income is entered as take-home, deductions are shown for reference and never subtracted again. */
-  /* An item with an end date stops counting once that date has passed. */
-  function live(i, todayISO) { var e = parseISO(i.end); return !(e && todayISO && parseISO(todayISO) && toISO(e) < todayISO); }
+  /* An item counts from its start date, if it has one, up to and including its end date. */
+  function phase(i, todayISO) {
+    if (!todayISO || !parseISO(todayISO)) return 'live';
+    var s = parseISO(i.start), e = parseISO(i.end);
+    return s && toISO(s) > todayISO ? 'future' : e && toISO(e) < todayISO ? 'ended' : 'live';
+  }
+  function live(i, todayISO) { return phase(i, todayISO) === 'live'; }
+  /* The part of a payment of gross pay that is taken by the payroll deductions in force on that date. */
+  function dedShare(st, iso, p) {
+    var g = 0, d = 0;
+    st.income.forEach(function (i) { if (i.basis === 'gross' && live(i, iso)) g += line(i).monthly; });
+    (st.deductions || []).forEach(function (x) { if (live(x, iso)) d += line(x).monthly; });
+    return g > 0 ? p * d / g : 0;
+  }
   function totals(st, todayISO) {
     var t = { inc: 0, incA: 0, exp: 0, expA: 0, sub: 0, subA: 0, savings: 0, savingsA: 0, byCat: {}, byCatA: {}, issues: 0,
       net: 0, netA: 0, gross: 0, grossA: 0, ded: 0, dedA: 0, pension: 0, pensionA: 0, dedApplied: false, dedOver: false };
@@ -88,8 +108,9 @@
      last day of shorter months and returns to the 31st afterwards. */
   function occurrence(a, st, k) { return st.days ? fromDayNum(dayNum(a) + k * st.days) : addMonths(a, k * st.months, a.d); }
   function nextDue(item, todayISO) {
-    var a = parseISO(item.due), t = parseISO(todayISO), st = STEP[item.freq];
+    var a = parseISO(item.due), t = parseISO(todayISO), st = STEP[item.freq], begin = parseISO(item.start);
     if (!a || !t || !st) return null;
+    if (begin && dayNum(begin) > dayNum(t)) t = begin;
     var tn = dayNum(t), k;
     if (st.days) k = Math.max(0, Math.ceil((tn - dayNum(a)) / st.days));
     else { k = Math.max(0, Math.floor(((t.y - a.y) * 12 + (t.m - a.m)) / st.months) - 1); while (dayNum(occurrence(a, st, k)) < tn) k++; }
@@ -110,7 +131,7 @@
         for (k = base; k < base + 60; k++) {
           var o = occurrence(a, s, k), n = dayNum(o);
           if (n > end || (endISO && toISO(o) > endISO)) break;
-          out.push({ kind: kind, item: item, date: toISO(o), pence: p.pence, inDays: n - dayNum(t) });
+          out.push({ kind: kind, item: item, date: toISO(o), pence: p.pence, net: kind === 'income' && item.basis === 'gross' ? p.pence - Math.round(dedShare(st, toISO(o), p.pence)) : p.pence, inDays: n - dayNum(t) });
         }
       });
     });
@@ -127,7 +148,7 @@
   function balanceAt(a, iso) {
     var best = null;
     a.balances.forEach(function (b) {
-      var p = parseAmount(b.amount);
+      var p = parseBalance(b.amount);
       if (p.state !== 'ok' || !parseISO(b.date) || (iso && b.date > iso)) return;
       if (!best || b.date >= best.date) best = { date: b.date, pence: p.pence };
     });
@@ -137,37 +158,61 @@
     var r = { assets: 0, liabilities: 0, net: 0, counted: 0 };
     st.accounts.forEach(function (a) {
       var b = balanceAt(a, iso); if (!b) return;
-      r.counted++; if (acctKind(a) === 'liability') r.liabilities += b.pence; else r.assets += b.pence;
+      r.counted++; if (acctKind(a) === 'liability') r.liabilities += b.pence; else if (b.pence < 0) r.liabilities -= b.pence; else r.assets += b.pence;   // an overdraft is money owed
     });
     r.net = r.assets - r.liabilities;
     return r;
   }
   /* One point per date you actually recorded a balance. Accounts count from their first record. */
-  function netWorthSeries(st) {
+  function netWorthSeries(st, todayISO) {
     var dates = {};
-    st.accounts.forEach(function (a) { a.balances.forEach(function (b) { if (parseISO(b.date) && parseAmount(b.amount).state === 'ok') dates[b.date] = 1; }); });
+    st.accounts.forEach(function (a) { a.balances.forEach(function (b) { if (parseISO(b.date) && !(todayISO && b.date > todayISO) && parseBalance(b.amount).state === 'ok') dates[b.date] = 1; }); });
     return Object.keys(dates).sort().map(function (d) { var n = netWorth(st, d); return { date: d, net: n.net, assets: n.assets, liabilities: n.liabilities }; });
   }
 
   /* ---------- savings goals ---------- */
+  /* Goals linked to the same account share its balance: it fills them in the order they're listed. Goals linked to the same
+     plan payment split it equally until they're reached. Nothing is counted twice. */
+  function goalRecorded(g, st, todayISO) {
+    if (!g.account) return Math.max(0, pence(g.saved));
+    var acct = st.accounts.filter(function (a) { return a.id === g.account; })[0], b = acct ? balanceAt(acct, todayISO) : null, left = b ? Math.max(0, b.pence) : 0;
+    var at = st.goals.indexOf(g);
+    for (var i = 0; i < at; i++) if (st.goals[i].account === g.account) left = Math.max(0, left - pence(st.goals[i].target));
+    var later = at > -1 && st.goals.slice(at + 1).some(function (x) { return x.account === g.account; });
+    return later ? Math.min(left, pence(g.target)) : left;
+  }
+  /* A typed "saved so far" has a date. Whole months since then are assumed to have been saved as planned, so progress moves on
+     and the finish date holds still. An estimate never marks a goal as reached; it asks you to check instead. */
   function goalStatus(g, st, todayISO) {
-    var tp = parseAmount(g.target), target = tp.state === 'ok' ? tp.pence : 0;
+    var target = pence(g.target), t = parseISO(todayISO);
     var acct = g.account ? st.accounts.filter(function (a) { return a.id === g.account; })[0] : null;
     var link = g.planItem ? st.expenses.filter(function (e) { return e.id === g.planItem; })[0] : null;
-    var saved, monthly;
-    if (g.account) { var b = acct ? balanceAt(acct, null) : null; saved = b ? b.pence : 0; } else { var s = parseAmount(g.saved); saved = s.state === 'ok' ? s.pence : 0; }
-    if (g.planItem) monthly = (link && live(link, todayISO)) ? line(link).monthly : 0; else { var m = parseAmount(g.monthly); monthly = m.state === 'ok' ? m.pence : 0; }
-    var remaining = Math.max(0, target - saved), done = target > 0 && saved >= target, t = parseISO(todayISO);
-    var months = done ? 0 : (monthly > 0 ? Math.ceil(remaining / monthly) : null);
-    var eta = months !== null && t ? toISO(addMonths({ y: t.y, m: t.m, d: 1 }, months, 1)) : null;
+    var recorded = goalRecorded(g, st, todayISO), done = target > 0 && recorded >= target, monthly, sharers = 1;
+    if (g.planItem) {
+      monthly = (link && live(link, todayISO)) ? line(link).monthly : 0;
+      if (!done && st.goals.indexOf(g) > -1) sharers = st.goals.filter(function (x) { return x.planItem === g.planItem && !(pence(x.target) > 0 && goalRecorded(x, st, todayISO) >= pence(x.target)); }).length || 1;
+      monthly = Math.floor(monthly / sharers);
+    } else monthly = pence(g.monthly);
+    var b = acct ? balanceAt(acct, todayISO) : null, base = parseISO(g.account ? (b ? b.date : '') : g.savedAt) || t;
+    if (base && t && dayNum(base) > dayNum(t)) base = t;
+    var gone = base && t ? Math.max(0, (t.y - base.y) * 12 + t.m - base.m - (t.d < Math.min(base.d, daysIn(t.y, t.m)) ? 1 : 0)) : 0;
+    var expected = done ? recorded : Math.max(recorded, Math.min(target, recorded + monthly * gone));
+    var saved = g.account ? recorded : expected, check = !done && target > 0 && !g.account && expected >= target;
+    var remaining = Math.max(0, target - saved), months = done || check ? 0 : null, eta = null;
+    if (t && !done && !check && monthly > 0) {
+      var n = Math.ceil((target - recorded) / monthly), e = addMonths({ y: base.y, m: base.m, d: 1 }, n, 1);
+      months = Math.max(0, (e.y - t.y) * 12 + e.m - t.m); eta = toISO(addMonths({ y: t.y, m: t.m, d: 1 }, months, 1));
+    } else if (t && (done || check)) eta = toISO({ y: t.y, m: t.m, d: 1 });
     var td = parseISO(g.targetDate), need = null, onTrack = null;
-    if (td && t && !done) {
-      var left = (td.y - t.y) * 12 + (td.m - t.m);
-      need = left > 0 ? Math.ceil(remaining / left) : remaining;
+    if (td && t && !done && !check) {
+      var left = (td.y - t.y) * 12 + (td.m - t.m), short = Math.max(0, target - expected);
+      need = left > 0 ? Math.ceil(short / left) : short;
       onTrack = left > 0 && monthly >= need;
     }
-    return { target: target, saved: saved, monthly: monthly, savedFromAccount: !!acct, monthlyFromPlan: !!link, remaining: remaining, done: done,
-      months: months, eta: eta, need: need, onTrack: onTrack, pct: target > 0 ? Math.min(1, saved / target) : 0,
+    return { target: target, saved: saved, recorded: recorded, estimated: saved > recorded, check: check, asOf: g.account ? (b ? b.date : null) : (parseISO(g.savedAt) ? g.savedAt : null),
+      monthly: monthly, savedFromAccount: !!acct, monthlyFromPlan: !!link, sharedPlan: sharers > 1,
+      sharedAccount: !!acct && st.goals.filter(function (x) { return x.account === g.account; }).length > 1,
+      remaining: remaining, done: done, months: months, eta: eta, need: need, onTrack: onTrack, pct: target > 0 ? Math.min(1, saved / target) : 0,
       brokenLink: !!((g.account && !acct) || (g.planItem && !link)), validTarget: target > 0 };
   }
   function normGoal(raw) {
@@ -175,7 +220,7 @@
     if (typeof o.id !== 'string' || !o.id) o.id = newId();
     o.name = o.name == null ? '' : String(o.name);
     ['target', 'saved', 'monthly'].forEach(function (k) { if (typeof o[k] !== 'number' && typeof o[k] !== 'string') o[k] = ''; });
-    ['account', 'planItem', 'targetDate'].forEach(function (k) { if (typeof o[k] !== 'string') o[k] = ''; });
+    ['account', 'planItem', 'targetDate', 'savedAt'].forEach(function (k) { if (typeof o[k] !== 'string') o[k] = ''; });
     return o;
   }
   function normAccount(raw) {
@@ -208,7 +253,7 @@
     return Object.keys(by).sort().map(function (k) { return clone(by[k]); });
   }
   function recordHistory(st, todayISO) {
-    if (isPristine(st) || !parseISO(todayISO)) return false;
+    if (st.sample || isPristine(st) || !parseISO(todayISO)) return false;
     var t = totals(st, todayISO), month = todayISO.slice(0, 7);
     var rec = { month: month, inc: t.inc, spend: t.spend, savings: t.savings, left: t.left, ded: t.ded, pension: t.pension, sub: t.sub, byCat: clone(t.byCat) };
     st.history = st.history || [];
@@ -223,21 +268,24 @@
      at their real amounts; items without one are spread evenly (this month in proportion to days left). */
   function cashflow(st, todayISO, months) {
     var t0 = parseISO(todayISO); if (!t0) return [];
-    var tt = totals(st, todayISO), out = [], k;
+    var out = [], k, opening = currentBalance(st, todayISO);
     for (k = 0; k < months; k++) {
       var m = addMonths({ y: t0.y, m: t0.m, d: 1 }, k, 1), ms = dayNum(m), me = dayNum(addMonths(m, 1, 1)) - 1;
       out.push({ month: toISO(m).slice(0, 7), start: k === 0 ? dayNum(t0) : ms, end: me, days: me - ms + 1, inn: 0, out: 0, dated: [] });
     }
     var last = out[out.length - 1].end;
     function bucket(n) { for (var i = 0; i < out.length; i++) if (n >= out[i].start && n <= out[i].end) return out[i]; return null; }
-    function spread(item, monthly, b) {            // an undated amount spread evenly, stopping at its end date
-      var e = parseISO(item.end), stop = e ? Math.min(b.end, dayNum(e)) : b.end, days = Math.max(0, stop - b.start + 1);
-      return Math.round(monthly * days / b.days);
+    function spread(item, monthly, b, also) {      // an undated amount spread evenly between its start and end dates
+      var from = b.start, to = b.end;
+      [item, also || {}].forEach(function (i) { var s = parseISO(i.start), e = parseISO(i.end); if (s) from = Math.max(from, dayNum(s)); if (e) to = Math.min(to, dayNum(e)); });
+      if (to < from) return 0;
+      if (also) { var g = 0; st.income.forEach(function (i) { if (i.basis === 'gross' && live(i, toISO(fromDayNum(from)))) g += line(i).monthly; }); monthly = g > 0 ? monthly * line(also).monthly / g : 0; }
+      return Math.round(monthly * (to - from + 1) / b.days);
     }
     ['income', 'expenses', 'subs'].forEach(function (kind) {
       st[kind].forEach(function (item) {
-        if (!live(item, todayISO)) return;
-        var l = line(item); if (!l.counted) return;
+        if (phase(item, todayISO) === 'ended') return;
+        var l = line(item), gross = kind === 'income' && item.basis === 'gross'; if (!l.counted) return;
         var key = kind === 'income' ? 'inn' : 'out', a = parseISO(item.due), s = STEP[item.freq];
         if (a && s) {
           var first = nextDue(item, todayISO); if (!first) return;
@@ -245,19 +293,54 @@
           while (j < 1000 && dayNum(occurrence(a, s, j)) < dayNum(fp)) j++;
           for (; j < 2000; j++) {
             var o = occurrence(a, s, j), n = dayNum(o); if (n > last || n > eN) break;
-            var b = bucket(n); if (b) { b[key] += p; b.dated.push({ name: item.name, pence: p, date: toISO(o), kind: kind }); }
+            var b = bucket(n); if (b) { b[key] += p - (gross ? Math.round(dedShare(st, toISO(o), p)) : 0); b.dated.push({ name: item.name, pence: p, date: toISO(o), kind: kind }); }
           }
-        } else out.forEach(function (b) { b[key] += spread(item, l.monthly, b); });
+        } else out.forEach(function (b) {
+          b[key] += spread(item, l.monthly, b);
+          if (gross) (st.deductions || []).forEach(function (d) { if (line(d).counted) b.inn -= spread(item, l.monthly, b, d); });
+        });
       });
     });
-    if (tt.dedApplied) (st.deductions || []).forEach(function (d) {
-      if (!live(d, todayISO)) return;
-      var l = line(d); if (!l.counted) return;
-      out.forEach(function (b) { b.inn -= spread(d, l.monthly, b); });
-    });
-    var run = 0;
+    /* Starts from the money in your current accounts when a balance has been recorded; otherwise from zero. */
+    var run = opening ? opening.pence : 0;
+    out.start = opening ? opening.pence : null; out.startDate = opening ? opening.date : null;
     out.forEach(function (b) { b.net = b.inn - b.out; run += b.net; b.cum = run; });
     return out;
+  }
+  /* The latest recorded balance of every current account, added up. The date is the oldest of them. */
+  function currentBalance(st, todayISO) {
+    var r = null;
+    st.accounts.forEach(function (a) {
+      var b = a.type === 'current' ? balanceAt(a, todayISO) : null; if (!b) return;
+      r = r || { pence: 0, date: b.date }; r.pence += b.pence; if (b.date < r.date) r.date = b.date;
+    });
+    return r;
+  }
+  /* The lowest your current accounts are expected to reach before your main pay next arrives. Dated payments land on
+     their day; undated ones are spread evenly. With no pay date (or one far away) it looks 45 days ahead. */
+  function lowPoint(st, todayISO) {
+    var open = currentBalance(st, todayISO), t = parseISO(todayISO); if (!open || !t) return null;
+    var tn = dayNum(t), best = null, drift = 0;
+    st.income.forEach(function (i) {
+      var l = line(i), d = l.counted ? nextDue(i, toISO(fromDayNum(tn + 1))) : null;
+      if (d && (!best || l.monthly > best.monthly)) best = { monthly: l.monthly, date: d };
+    });
+    var near = best && dayNum(parseISO(best.date)) - tn <= 45, days = near ? dayNum(parseISO(best.date)) - tn - 1 : 45, by = {};
+    upcoming(st, todayISO, days).forEach(function (u) { by[u.inDays] = (by[u.inDays] || 0) + (u.kind === 'income' ? u.net : -u.pence); });
+    var low = open.pence, date = toISO(t), run = open.pence;
+    for (var k = 0; k <= days; k++) {
+      var iso = toISO(fromDayNum(tn + k));
+      KINDS.forEach(function (kind) {
+        st[kind].forEach(function (i) {
+          if ((parseISO(i.due) && STEP[i.freq]) || !live(i, iso)) return;
+          var day = line(i).annual / 365;
+          drift += kind === 'income' ? day - (i.basis === 'gross' ? dedShare(st, iso, day) : 0) : -day;
+        });
+      });
+      run += by[k] || 0;
+      if (Math.round(run + drift) < low) { low = Math.round(run + drift); date = iso; }
+    }
+    return { start: open.pence, asOf: open.date, ageDays: tn - dayNum(parseISO(open.date)), low: low, date: date, payday: near ? best.date : null };
   }
 
   /* ---------- batch 7: end dates, ISA allowances, cash runway ---------- */
@@ -269,7 +352,8 @@
   function plannedBetween(item, fromISO, toISO_) {
     var f = parseISO(fromISO), t = parseISO(toISO_); if (!f || !t) return 0;
     var l = line(item); if (!l.counted) return 0;
-    var fromN = dayNum(f), toN = dayNum(t), e = parseISO(item.end);
+    var fromN = dayNum(f), toN = dayNum(t), e = parseISO(item.end), b = parseISO(item.start);
+    if (b) fromN = Math.max(fromN, dayNum(b) - 1);
     if (e) toN = Math.min(toN, dayNum(e));
     if (toN <= fromN) return 0;
     var a = parseISO(item.due), s = STEP[item.freq];
@@ -295,22 +379,43 @@
     Object.keys(paid).forEach(function (y) {
       if (!/^\d{4}$/.test(y) || !isObj(paid[y])) return;
       np[y] = { cash: num(paid[y].cash, ''), ss: num(paid[y].ss, ''), lisa: num(paid[y].lisa, '') };
+      if (parseISO(paid[y].asOf)) np[y].asOf = paid[y].asOf;
     });
-    o.paid = np; return o;
+    o.paid = np;
+    var lim = isObj(o.limits) ? o.limits : {}, nl = {};
+    Object.keys(lim).forEach(function (y) {
+      if (/^\d{4}$/.test(y) && isObj(lim[y])) nl[y] = { limit: num(lim[y].limit, 20000), lisaLimit: num(lim[y].lisaLimit, 4000), cashLimit: num(lim[y].cashLimit, '') };
+    });
+    o.limits = nl; return o;
   }
-  /* This tax year's ISA position: what you've already paid in (you enter it) plus what your plan will pay in by 5 April. */
+  /* Limits belong to a tax year. A year without its own carries on from the latest earlier one. From 6 April 2027 the
+     cash ISA limit is 12,000 for people under 65; anyone it doesn't apply to can change or clear it for that year. */
+  var CASH_CHANGE_YEAR = 2027, CASH_LIMIT_2027 = 12000;
+  function isaLimits(isa, year) {
+    var own = Object.keys(isa.limits || {}).filter(function (y) { return +y <= year; }).sort().pop(), from = own ? isa.limits[own] : isa;
+    var fresh = year >= CASH_CHANGE_YEAR && !(own && +own >= CASH_CHANGE_YEAR);
+    return { limit: from.limit, lisaLimit: from.lisaLimit, cashLimit: fresh ? CASH_LIMIT_2027 : from.cashLimit };
+  }
+  /* This tax year's ISA position. Paid in = the figure you last confirmed plus plan payments since that date; planned = what
+     the plan will still pay by 5 April. With nothing confirmed, dated payments count from 6 April; undated ones aren't assumed
+     until you confirm a figure, unless the app was already tracking ISAs in an earlier tax year. */
   function isaStatus(st, todayISO) {
     var ty = taxYear(todayISO); if (!ty) return null;
-    var isa = st.isa || normIsa(), paid = isa.paid[String(ty.startYear)] || {}, rows = {}, any = false;
+    var isa = st.isa || normIsa(), entry = isa.paid[String(ty.startYear)], paid = entry || {}, rows = {}, any = false;
+    var lim = isaLimits(isa, ty.startYear), from = entry ? entry.asOf || todayISO : ty.startYear + '-04-05', known = !!entry || Object.keys(isa.paid).some(function (y) { return +y < ty.startYear; });
     ISA_KEYS.forEach(function (k) {
-      var pd = pence(paid[k]), pl = 0;
-      st.expenses.forEach(function (e) { if (e.isa === k) { any = true; pl += plannedBetween(e, todayISO, ty.end); } });
-      if (pd) any = true;
-      rows[k] = { paid: pd, planned: pl, total: pd + pl };
+      var typed = pence(paid[k]), since = 0, pl = 0;
+      st.expenses.forEach(function (e) {
+        if (e.isa !== k) return;
+        any = true; pl += plannedBetween(e, todayISO, ty.end);
+        if (known || parseISO(e.due)) since += plannedBetween(e, from, todayISO);
+      });
+      if (typed) any = true;
+      rows[k] = { entered: typed, since: since, paid: typed + since, planned: pl, total: typed + since + pl };
     });
-    var limit = Math.round(isa.limit * 100), lisaLimit = Math.round(isa.lisaLimit * 100), cashLimit = isa.cashLimit === '' ? null : Math.round(isa.cashLimit * 100);
+    var limit = Math.round(lim.limit * 100), lisaLimit = Math.round(lim.lisaLimit * 100), cashLimit = lim.cashLimit === '' ? null : Math.round(lim.cashLimit * 100);
     var paidTotal = rows.cash.paid + rows.ss.paid + rows.lisa.paid, plannedTotal = rows.cash.planned + rows.ss.planned + rows.lisa.planned, total = paidTotal + plannedTotal;
-    return { label: ty.label, startYear: ty.startYear, end: ty.end, daysLeft: ty.daysLeft, limit: limit, lisaLimit: lisaLimit, cashLimit: cashLimit, rows: rows, any: any,
+    return { label: ty.label, startYear: ty.startYear, end: ty.end, daysLeft: ty.daysLeft, limit: limit, lisaLimit: lisaLimit, cashLimit: cashLimit, rows: rows, any: any, asOf: entry ? entry.asOf || null : null, sinceTotal: rows.cash.since + rows.ss.since + rows.lisa.since,
       paidTotal: paidTotal, plannedTotal: plannedTotal, total: total, remaining: limit - total, over: total > limit, lisaOver: rows.lisa.total > lisaLimit,
       cashOver: cashLimit !== null && rows.cash.total > cashLimit, lisaBonus: Math.round(Math.min(rows.lisa.total, lisaLimit) * LISA_BONUS) };
   }
@@ -319,7 +424,7 @@
     var accts = [], cash = 0, oldest = '';
     st.accounts.forEach(function (a) {
       if (CASH_TYPES.indexOf(a.type) < 0) return;
-      var b = balanceAt(a, null); if (!b) return;
+      var b = balanceAt(a, todayISO); if (!b) return;
       accts.push({ name: a.name, pence: b.pence, date: b.date, type: a.type }); cash += b.pence;
       if (!oldest || b.date < oldest) oldest = b.date;
     });
@@ -333,7 +438,7 @@
     ['income', 'expenses', 'subs', 'deductions'].forEach(function (kind) {
       (st[kind] || []).forEach(function (item) {
         var e = parseISO(item.end), l = line(item);
-        if (!e || !l.counted || dayNum(e) < tn || dayNum(e) > lim) return;
+        if (!e || !l.counted || phase(item, todayISO) === 'future' || dayNum(e) < tn || dayNum(e) > lim) return;
         var effect = kind === 'income' ? -l.monthly : (kind === 'deductions' ? (applied ? l.monthly : 0) : l.monthly);
         if (!effect) return;
         out.push({ kind: kind, item: item, end: toISO(e), from: toISO(fromDayNum(dayNum(e) + 1)), monthly: l.monthly, effect: effect, inDays: dayNum(e) - tn });

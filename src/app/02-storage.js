@@ -45,7 +45,7 @@
         { name: 'Old free trial', amount: 9.99, freq: 'monthly', end: isoPlus(-20) }
       ]),
       accounts: [
-        { id: A.cur, name: 'Current account', type: 'current', balances: bal([620, 480, 910, 560, 730, 840]) },
+        { id: A.cur, name: 'Current account', type: 'current', balances: bal([1420, 1280, 1710, 1360, 1530, 1640]) },
         { id: A.sav, name: 'Easy-access saver', type: 'savings', balances: bal([2600, 2950, 3300, 3550, 3900, 4250]) },
         { id: A.cash, name: 'Cash ISA', type: 'isa', balances: bal([3000, 3180, 3350, 3520, 3700, 3880]) },
         { id: A.ss, name: 'Stocks and shares ISA', type: 'ssisa', balances: bal([6400, 6700, 6550, 7200, 7650, 8100]) },
@@ -56,20 +56,20 @@
       ],
       goals: [
         { id: id(), name: 'Emergency fund', target: 6000, account: A.sav, monthly: 150, targetDate: isoPlus(420) },
-        { id: id(), name: 'Holiday', target: 2400, saved: 950, planItem: P.holiday, targetDate: isoPlus(270) },
+        { id: id(), name: 'Holiday', target: 2400, saved: 950, savedAt: isoPlus(-2), planItem: P.holiday, targetDate: isoPlus(270) },
         { id: id(), name: 'House deposit', target: 20000, account: A.lisa, planItem: P.lisa, targetDate: isoPlus(2000) },
         { id: id(), name: 'New laptop', target: 1200, saved: 1200 }
       ],
       targets: { spend: 55, save: 20, left: 15 },
       isa: { paid: {} }
     };
-    raw.isa.paid[String(MP.taxYear(todayISO()).startYear)] = { cash: 1200, ss: 1500, lisa: 1000 };
+    raw.isa.paid[String(MP.taxYear(todayISO()).startYear)] = { cash: 1200, ss: 1500, lisa: 1000, asOf: isoPlus(-2) };
     var t = MP.totals(MP.normState(raw), todayISO()), spendAdj = [-9500, 4200, -2100, 7800, 1300, -3600], saveAdj = [-10000, -10000, 0, 0, 15000, 0];
     raw.history = spendAdj.map(function (adj, k) {
       var spend = t.spend + adj, savings = t.savings + saveAdj[k];
       return { month: monthKey(k - 6), inc: t.inc, spend: spend, savings: savings, left: t.inc - spend - savings, ded: t.ded, pension: t.pension, sub: t.sub, byCat: MP.clone(t.byCat), sample: true };
     });
-    return MP.normState(raw);
+    return MP.stampDates(MP.normState(raw), todayISO());
   }
   function blankState(currency) {
     return MP.normState({
@@ -88,7 +88,9 @@
       try { w = JSON.parse(raw2); } catch (e) { return { kind: 'unreadable', raw: raw2, source: 'current' }; }
       if (!isObj(w) || !MP.hasLists(w.state)) return { kind: 'unreadable', raw: raw2, source: 'current' };
       if (MP.isNewer(w) || MP.isNewer(w.state)) return { kind: 'newer', state: MP.normState(w.state), rev: w.rev | 0 };
-      return { kind: 'ok', state: MP.normState(w.state), rev: typeof w.rev === 'number' ? w.rev : 0 };
+      var st = MP.stampDates(MP.normState(w.state), todayISO());
+      if (st.sample && !('sampleEdited' in w.state)) st.sampleEdited = true;   // saved before edits were tracked, so assume there are some
+      return { kind: 'ok', state: st, rev: typeof w.rev === 'number' ? w.rev : 0 };
     }
     var raw1 = lsGet(K.legacy);
     if (raw1 !== null) {
@@ -96,7 +98,7 @@
       try { o = JSON.parse(raw1); } catch (e) { return { kind: 'unreadable', raw: raw1, source: 'previous' }; }
       if (!MP.hasLists(o)) return { kind: 'unreadable', raw: raw1, source: 'previous' };
       if (MP.isNewer(o)) return { kind: 'newer', state: MP.normState(o), rev: 0 };
-      return { kind: 'migrate', state: MP.normState(o), raw: raw1 };
+      return { kind: 'migrate', state: MP.stampDates(MP.normState(Object.assign({}, o, { sampleEdited: !!o.sample })), todayISO()), raw: raw1 };
     }
     return { kind: 'empty' };
   }
@@ -113,13 +115,15 @@
     storageOk = false; $('#storageWarn').hidden = false; setStatus('bad', 'Not saving');
     return false;
   }
-  function save() {
+  /* whole: the entire dataset was just replaced. Any other save while the sample is showing means someone has typed into it. */
+  function save(whole) {
     if (readOnly) return;
+    if (state.sample && !whole && !state.sampleEdited) { state.sampleEdited = true; renderBanners(); }
     rev += 1;
     state.updatedAt = new Date().toISOString();    // shown to you only; sync never relies on it
     MP.recordHistory(state, todayISO());
     if (!writeData()) return;
-    if (syncOn()) { setStatus('pending'); engine.changed(); } else setStatus('local');
+    if (syncOn()) { setStatus(state.sample ? 'paused' : 'pending'); engine.changed(); } else setStatus('local');
   }
 
   /* ---------- saved copies (snapshots) ---------- */

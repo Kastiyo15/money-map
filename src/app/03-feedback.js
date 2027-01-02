@@ -5,6 +5,7 @@
     var cls = 'js-status status', txt, full;
     if (kind === 'local' || kind === 'off') { cls += ' ok'; txt = 'Saved ' + hm; full = 'Saved on this device at ' + hm; }
     else if (kind === 'pending') { txt = 'Syncing soon'; full = 'Saved here, syncing soon'; }
+    else if (kind === 'paused') { cls += ' warn'; txt = 'Sync paused'; full = 'Sync is paused while sample figures are showing'; lastSyncMsg = ''; }
     else if (kind === 'busy') { cls += ' busy'; txt = full = 'Syncing…'; }
     else if (kind === 'ok') { cls += ' ok'; txt = 'Synced ' + hm; full = 'Synced at ' + hm; lastSyncMsg = ''; }
     else if (kind === 'offline') { cls += ' warn'; txt = 'Offline, retrying'; full = 'Offline. Sync will retry.'; lastSyncMsg = msg || ''; }

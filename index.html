@@ -31,7 +31,8 @@
 <main class="main">
 <div class="wrap">
   <div class="notice" id="sampleBanner" hidden>
-    <p>You’re looking at made-up sample figures, including balances, goals and past months, so you can see how everything works. Clear them to start with your own numbers.</p>
+    <p id="sampleText"></p>
+    <button class="btn primary" id="bannerReturn" type="button" hidden>Go back to my numbers</button>
     <button class="btn primary" id="bannerClear" type="button">Clear and start fresh</button>
     <button class="btn" id="bannerKeep" type="button">Keep and edit these</button>
   </div>
@@ -133,7 +134,7 @@
   </section>
 
   <section class="view" id="view-goals" aria-labelledby="h-goals" hidden>
-    <div class="page-h"><div><h1 id="h-goals" tabindex="-1">Goals</h1><p class="lede">Savings targets with progress and an estimated finish date. Link a goal to an account or a savings item in your plan so nothing is counted twice.</p></div><button class="btn primary" id="addGoal" type="button">Add a goal</button></div>
+    <div class="page-h"><div><h1 id="h-goals" tabindex="-1">Goals</h1><p class="lede">Savings targets with progress and an estimated finish date. Link a goal to an account or a savings item in your plan to keep it up to date.</p></div><button class="btn primary" id="addGoal" type="button">Add a goal</button></div>
     <div class="goal-grid" id="goalList"></div>
     <div class="card isa" id="isaCard"></div>
   </section>
@@ -142,7 +143,7 @@
     <div class="page-h"><div><h1 id="h-networth" tabindex="-1">Net worth</h1><p class="lede">Simple balance tracking. Record your balances now and then to build a genuine history.</p></div><div class="set-actions"><button class="btn primary" id="updBal" type="button">Update balances</button><button class="btn" id="addAcct" type="button">Add an account</button></div></div>
     <div class="nw-grid"><div class="card nw-sum" id="nwSum"></div><div class="card"><div class="card-h"><div><h2>Net worth over time</h2><p class="cap">One point for each date you recorded balances. Nothing in between is estimated.</p></div></div><div class="chart" id="nwChart"></div></div></div>
     <div class="card nw-run"><div class="card-h"><div><h2>Cash runway</h2><p class="cap">Your current, savings and Cash ISA balances against what you spend each month. Lifetime ISAs, investments and pensions aren’t counted.</p></div></div><div id="nwRunway"></div></div>
-    <div class="card nw-acc"><div class="card-h"><div><h2>Accounts</h2><p class="cap">Select an account to rename it, change its type or edit its balance history.</p></div></div><div id="nwAccounts"></div></div>
+    <div class="card nw-acc"><div class="card-h"><div><h2>Accounts</h2><p class="cap">Select an account to rename it, change its type or remove a past balance.</p></div></div><div id="nwAccounts"></div></div>
   </section>
 
   <section class="view" id="view-insights" aria-labelledby="h-insights" hidden>
@@ -284,6 +285,7 @@
   <div class="fld"><label for="edAmt"><span>Amount</span></label><div class="money"><span class="sym" id="edSym">£</span><input id="edAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="edErr"></div><p class="row-err" id="edErr" role="status" hidden></p></div>
   <label class="fld"><span>How often</span><select id="edFreq"></select></label>
   <label class="fld"><span>Payment date (optional)</span><input id="edDue" type="date"></label>
+  <label class="fld"><span>Start date (optional)</span><input id="edStart" type="date"></label>
   <label class="fld"><span>End date (optional)</span><input id="edEnd" type="date"></label>
   <label class="fld" id="edIsaWrap"><span>Counts towards</span><select id="edIsa"></select></label>
   <label class="fld" id="edCatWrap"><span id="edCatLabel">Group</span><select id="edCat"></select></label>
@@ -299,7 +301,7 @@
   <label class="fld"><span>Name</span><input id="gName" type="text" maxlength="80" autocomplete="off" placeholder="Emergency fund"></label>
   <div class="fld"><label class="fld-l" for="gTarget">Target amount</label><div class="money"><span class="sym js-sym">£</span><input id="gTarget" type="text" inputmode="decimal" autocomplete="off" placeholder="5000.00"></div></div>
   <label class="fld"><span>Saved so far</span><select id="gSavedFrom"></select></label>
-  <div class="fld" id="gSavedWrap"><div class="money"><span class="sym js-sym">£</span><input id="gSaved" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount saved so far"></div></div>
+  <div class="fld" id="gSavedWrap"><div class="money"><span class="sym js-sym">£</span><input id="gSaved" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount saved so far"></div><label class="fld"><span>Saved as of</span><input id="gSavedDate" type="date"></label></div>
   <label class="fld"><span>Monthly contribution</span><select id="gMonthlyFrom"></select></label>
   <div class="fld" id="gMonthlyWrap"><div class="money"><span class="sym js-sym">£</span><input id="gMonthly" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Monthly contribution"></div></div>
   <label class="fld"><span>Target date (optional)</span><input id="gDate" type="date"></label>
@@ -310,17 +312,18 @@
   <h2 id="aTitle">Add an account</h2>
   <label class="fld"><span>Name</span><input id="aName" type="text" maxlength="80" autocomplete="off" placeholder="Easy access saver"></label>
   <label class="fld"><span>Type</span><select id="aType"></select></label>
-  <div id="aNew"><div class="fld"><label class="fld-l" for="aBal">Current balance (optional)</label><div class="money"><span class="sym js-sym">£</span><input id="aBal" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div><p class="dlg-hint">For debts, enter the amount you owe.</p></div>
+  <div id="aNew"><div class="fld"><label class="fld-l" for="aBal">Current balance (optional)</label><div class="money"><span class="sym js-sym">£</span><input id="aBal" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div><p class="dlg-hint" id="aBalHint"></p></div>
     <label class="fld"><span>Balance date</span><input id="aDate" type="date"></label></div>
-  <div class="fld" id="aHist"><span class="fld-l">Balance history</span><ul class="hist" id="aHistList"></ul></div>
+  <div class="fld" id="aHist"><span class="fld-l">Balance history</span><ul class="hist" id="aHistList"></ul><p class="dlg-hint" id="aHistNote" role="status"></p></div>
   <p class="dlg-msg bad" id="aErr" role="alert"></p>
   <div class="dlg-actions"><button class="btn primary" id="aSave" type="button">Save</button><button class="btn" id="aCancel" type="button">Cancel</button><button class="btn danger" id="aDelete" type="button">Remove account</button></div>
 </dialog>
 <dialog id="balDlg" class="sheet" aria-labelledby="bTitle">
   <h2 id="bTitle">Update balances</h2>
-  <p class="dlg-lead">Enter what each account holds, or for debts what you owe. Saving an unchanged balance is fine: it confirms it on this date.</p>
+  <p class="dlg-lead">Enter what each account held on this date, or for debts what you owed. Only the balances you change are saved. For an overdraft, put a minus in front.</p>
   <label class="fld"><span>Date</span><input id="bDate" type="date"></label>
   <div id="bList"></div>
+  <label class="chk"><input type="checkbox" id="bConfirm"><span>Also record the unchanged balances, because I’ve checked they’re right for this date</span></label>
   <p class="dlg-msg bad" id="bErr" role="alert"></p>
   <div class="dlg-actions"><button class="btn primary" id="bSave" type="button">Record balances</button><button class="btn" id="bCancel" type="button">Cancel</button></div>
 </dialog>
@@ -340,13 +343,13 @@
   <div class="dlg-actions"><button class="btn primary" id="tSaveBtn" type="button">Save targets</button><button class="btn" id="tCancel" type="button">Cancel</button></div>
 </dialog>
 <dialog id="isaDlg" aria-labelledby="isTitle">
-  <h2 id="isTitle">ISA allowances</h2>
-  <p class="dlg-lead">The limits are settings you can change if the rules change. Then add what you’ve already paid into each ISA so far in the <b id="isaYear"></b> tax year.</p>
-  <div class="fld"><label class="fld-l" for="iLimit">Overall ISA allowance</label><div class="money"><span class="sym js-sym">£</span><input id="iLimit" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div><div class="fld"><label class="fld-l" for="iLisa">Lifetime ISA limit (inside the overall allowance)</label><div class="money"><span class="sym js-sym">£</span><input id="iLisa" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div><div class="fld"><label class="fld-l" for="iCash">Cash ISA limit (optional, leave blank if none)</label><div class="money"><span class="sym js-sym">£</span><input id="iCash" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>
+  <h2 id="isTitle">ISA figures</h2>
+  <p class="dlg-lead">These are for the <b id="isaYear"></b> tax year only. Check the limits, then correct what you’ve paid in so far. Saving confirms the figures as of today.</p>
+  <div class="fld"><label class="fld-l" for="iLimit">Overall ISA allowance</label><div class="money"><span class="sym js-sym">£</span><input id="iLimit" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div><div class="fld"><label class="fld-l" for="iLisa">Lifetime ISA limit (inside the overall allowance)</label><div class="money"><span class="sym js-sym">£</span><input id="iLisa" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div><div class="fld"><label class="fld-l" for="iCash">Cash ISA limit (leave blank if none applies to you)</label><div class="money"><span class="sym js-sym">£</span><input id="iCash" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>
   <p class="fld-l" style="margin-top:20px">Paid in so far this tax year</p>
   <div class="fld"><label class="fld-l" for="iPaidCash">Cash ISAs</label><div class="money"><span class="sym js-sym">£</span><input id="iPaidCash" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div><div class="fld"><label class="fld-l" for="iPaidSs">Stocks and shares ISAs</label><div class="money"><span class="sym js-sym">£</span><input id="iPaidSs" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div><div class="fld"><label class="fld-l" for="iPaidLisa">Lifetime ISA</label><div class="money"><span class="sym js-sym">£</span><input id="iPaidLisa" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>
   <p class="dlg-msg bad" id="iErr" role="alert"></p>
-  <div class="dlg-actions"><button class="btn primary" id="iSave" type="button">Save allowances</button><button class="btn" id="iCancel" type="button">Cancel</button></div>
+  <div class="dlg-actions"><button class="btn primary" id="iSave" type="button">Save ISA figures</button><button class="btn" id="iCancel" type="button">Cancel</button></div>
 </dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" aria-live="polite"></div>

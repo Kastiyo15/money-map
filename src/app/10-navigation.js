@@ -39,7 +39,8 @@
     var amt = p.state === 'ok' ? fmt(p.pence) : (p.state === 'invalid' ? String(item.amount) : 'No amount');
     var nd = MP.nextDue(item, todayISO());
     var sub = l.issue ? 'Needs fixing, not counted' : amt + ', ' + (FREQ[item.freq] ? FREQ[item.freq].label.toLowerCase() : item.freq) + (kind === 'expenses' ? ', ' + MP.groupOf(item) : kind === 'deductions' ? ', ' + item.cat : kind === 'income' && item.basis === 'gross' ? ', before deductions' : '') + (nd ? ', next ' + fmtDay(nd) : '') + (MP.parseISO(item.end) ? ', ends ' + fmtDay(item.end, true) : '') + (item.isa && MP.ISA_LABEL[item.isa] ? ', ' + MP.ISA_LABEL[item.isa] : '');
-    if (!MP.live(item, todayISO())) { sub = 'Ended ' + fmtDay(item.end, true) + ', not counted'; b.classList.add('is-ended'); }
+    if (MP.phase(item, todayISO()) === 'future') { sub = amt + ', starts ' + fmtDay(item.start, true) + ', not counted yet'; b.classList.add('is-ended'); }
+    else if (!MP.live(item, todayISO())) { sub = 'Ended ' + fmtDay(item.end, true) + ', not counted'; b.classList.add('is-ended'); }
     b.innerHTML = '<span class="crow-main"><span class="crow-name">' + esc(item.name || 'Untitled') + '</span><span class="crow-sub">' + esc(sub) + '</span></span>' +
       '<span class="crow-v">' + (l.counted && MP.live(item, todayISO()) ? esc(fmt(l.monthly)) + '<small>a month</small>' : '') + '</span>';
     b.setAttribute('aria-label', 'Edit ' + (item.name || 'untitled ' + NOUN[kind]) + (l.counted ? ', ' + fmt(l.monthly) + ' a month' : ''));
@@ -59,6 +60,7 @@
     $('#edName').value = item.name || ''; $('#edAmt').value = item.amount === '' ? '' : String(item.amount); $('#edSym').textContent = SYMBOLS[cur()];
     fillSelect($('#edFreq'), Object.keys(FREQ).map(function (k) { return [k, FREQ[k].label]; }), item.freq, 'Unrecognised (not counted)');
     $('#edDue').value = MP.parseISO(item.due) ? item.due : '';
+    $('#edStart').value = MP.parseISO(item.start) ? item.start : '';
     $('#edEnd').value = MP.parseISO(item.end) ? item.end : '';
     $('#edIsaWrap').hidden = !(kind === 'expenses' && item.cat === 'Savings');
     fillSelect($('#edIsa'), [['', 'Not an ISA']].concat(MP.ISA_KEYS.map(function (k) { return [k, MP.ISA_LABEL[k]]; })), item.isa || '', item.isa);
@@ -75,7 +77,7 @@
     $('#edErr').hidden = !l.issue; $('#edErr').textContent = l.issue ? l.issue + ' Not counted until fixed.' : '';
     $('#edAmt').classList.toggle('invalid', bad); $('#edAmt').setAttribute('aria-invalid', bad ? 'true' : 'false');
     var nd = MP.nextDue(it, todayISO());
-    $('#edMon').textContent = (l.counted ? fmt(l.monthly) + ' a month on average, ' + fmt(l.annual) + ' a year.' : '') + (nd ? ' Next payment ' + fmtDay(nd, true) + '.' : '') + (MP.parseISO(it.end) ? (MP.live(it, todayISO()) ? ' Counted until ' : ' Ended on ') + fmtDay(it.end, true) + '.' : '');
+    $('#edMon').textContent = (l.counted ? fmt(l.monthly) + ' a month on average, ' + fmt(l.annual) + ' a year.' : '') + (nd ? ' Next payment ' + fmtDay(nd, true) + '.' : '') + (MP.phase(it, todayISO()) === 'future' ? ' Not counted until ' + fmtDay(it.start, true) + '.' : '') + (MP.parseISO(it.end) ? (MP.phase(it, todayISO()) !== 'ended' ? ' Counted until ' : ' Ended on ') + fmtDay(it.end, true) + '.' : '');
   }
   function closeEditor() {
     if (!editing) return;
@@ -130,11 +132,16 @@
     on('#importJson', 'click', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
     on('#openRecovery', 'click', openSnapshots); on('#setSyncBtn', 'click', openSyncDlg);
     on('#loadSample', 'click', function () {
-      confirmBox({ title: 'Load the sample data?', body: 'Your numbers will be replaced with made-up figures, including balances, goals and past months. A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Load sample data', danger: true })
-        .then(function (yes) { if (!yes) return; var s = sampleState(); s.currency = cur(); replaceState(s, 'Before loading sample data', 'Sample data loaded.'); });
+      confirmBox({ title: 'Load the sample data?', body: 'Your numbers will be replaced with made-up figures, including balances, goals and past months. A copy is kept under Earlier versions, and you can go back to it at any time.' + (syncOn() ? ' Sync pauses while the sample is showing.' : ''), ok: 'Load sample data', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          var s = sampleState(), own = !state.sample && !MP.isPristine(state), back = state.returnTo; s.currency = cur();
+          if (!replaceState(s, 'Before loading sample data', 'Sample data loaded.')) return;
+          state.returnTo = own ? (loadSnaps()[0] || {}).id || '' : back || ''; writeData(); renderBanners();
+        });
     });
     on('#clearAll', 'click', function () {
-      confirmBox({ title: 'Clear everything?', body: 'All your income, bills and subscriptions will be removed. A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Clear everything', danger: true })
+      confirmBox({ title: 'Clear everything?', body: 'This removes your income, pay deductions, bills, subscriptions, accounts and balances, goals, targets, ISA figures and monthly history.' + (syncOn() ? ' Sync is on, so your other devices will be cleared too, although past months may stay in the synced history.' : '') + ' A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Clear everything', danger: true })
         .then(function (yes) { if (yes) { clearAll(); go('plan'); } });
     });
     on('#fileInput', 'change', function (e) { if (e.target.files[0]) handleImport(e.target.files[0]); });
@@ -153,11 +160,17 @@
     on('#readOnlyAction', 'click', function () { var k = lsJSON(K.unreadable); openRecovery(k ? k.raw : '', 'current'); });
     on('#legacyReview', 'click', reviewLegacy);
     on('#bannerClear', 'click', function () { clearAll(); go('plan'); });
-    on('#bannerKeep', 'click', function () {
-      var had = state.history.length; state.history = state.history.filter(function (h) { return !h.sample; });
-      state.sample = false; save(); renderAll();
-      if (had !== state.history.length) toast('Kept. The sample’s made-up past months were removed, so your history will only ever hold real months.');
+    on('#bannerReturn', 'click', function () {
+      var s = snapById(state.returnTo); if (!s) { renderBanners(); return; }
+      replaceState(s.state, 'Sample figures you had changed', 'Your own numbers are back.');
     });
+    on('#bannerKeep', 'click', function () {
+      (syncOn() ? confirmBox({ title: 'Keep these as your numbers?', body: 'Sync is on, so these figures will replace your synced numbers on every device.', ok: 'Keep these', danger: true }) : Promise.resolve(true)).then(function (yes) { if (yes) keep(); });
+    });
+    function keep() {
+      var removed = keepSample(); save(); renderAll();
+      if (removed) toast('Kept. The sample’s made-up past months were removed, so your history will only ever hold real months.');
+    }
     on('#jumpEntry', 'click', function () { go('plan'); });
     on('#currency', 'change', function (e) { state.currency = e.target.value; save(); renderAll(); });
     on('#themeDark', 'click', function () { setTheme('dark'); });
@@ -174,7 +187,7 @@
     $('#sySyncNow').addEventListener('click', function () {
       if (!currentPass()) { closeIf('#syncDlg'); openPassDlg(); return; }
       syMsg('Syncing…');
-      var p = engine.run(true).then(function () { var e = engine.lastError(); if (e) syMsg(e.message, 'bad'); else syMsg('All synced.', 'ok'); });
+      var p = engine.run(true).then(function () { var e = engine.lastError(); if (e) syMsg(e.message, 'bad'); else if (state.sample) syMsg('Sync is paused while sample figures are showing.', ''); else syMsg('All synced.', 'ok'); });
       withProgress($('#sySyncNow'), p, function () { return !engine.lastError(); });
     });
     $('#syPassToggle').addEventListener('click', function () {
@@ -205,7 +218,7 @@
       var k = editing.kind, it = editing.item, list = state[k], idx = list.indexOf(it);
       editing = null; $('#editDlg').close();
       if (idx < 0) return;
-      list.splice(idx, 1); renderList(k); changed();
+      settleIsa(it); list.splice(idx, 1); renderList(k); changed();
       toast('Removed ' + (it.name ? '“' + it.name + '”' : 'the entry') + '.', function () { state[k].splice(Math.min(idx, state[k].length), 0, it); renderList(k); changed(); });
     });
     on('#addGoal', 'click', function () { openGoal(null); });
@@ -213,8 +226,10 @@
     on('#gSavedFrom', 'change', syncGoalFields); on('#gMonthlyFrom', 'change', syncGoalFields);
     on('#gSave', 'click', saveGoal); on('#gCancel', 'click', function () { $('#goalDlg').close(); }); on('#gDelete', 'click', deleteGoal);
     on('#addAcct', 'click', function () { openAcct(null); }); on('#updBal', 'click', openBal);
+    on('#bDate', 'change', fillBal); on('#aType', 'change', balKeys); on('#gSaved', 'input', function () { $('#gSavedDate').value = todayISO(); });
     on('#aSave', 'click', saveAcct); on('#aCancel', 'click', function () { $('#acctDlg').close(); }); on('#aDelete', 'click', deleteAcct);
     on('#bSave', 'click', saveBal); on('#bCancel', 'click', function () { $('#balDlg').close(); });
+    on('#edStart', 'change', function () { if (editing) { editing.item.start = MP.parseISO(this.value) ? this.value : ''; updateEditor(); changed(); } });
     on('#edEnd', 'change', function () { if (editing) { editing.item.end = MP.parseISO(this.value) ? this.value : ''; updateEditor(); changed(); } });
     on('#edIsa', 'change', function () { if (editing) { if (this.value) editing.item.isa = this.value; else delete editing.item.isa; changed(); } });
     on('#edDue', 'change', function () { if (editing) { editing.item.due = MP.parseISO(this.value) ? this.value : ''; updateEditor(); changed(); } });
@@ -223,7 +238,13 @@
       var g = t.closest('[data-goal-edit]'); if (g && !g.disabled) openGoal(g.getAttribute('data-goal-edit'));
       var a = t.closest('[data-acct]'); if (a && !a.disabled) openAcct(a.getAttribute('data-acct'));
       var bd = t.closest('[data-bal-del]');
-      if (bd) { var ac = state.accounts.filter(function (x) { return x.id === acctEditing; })[0]; if (ac) { ac.balances.splice(+bd.getAttribute('data-bal-del'), 1); save(); renderAcctHistory(ac); renderOutputs(); } }
+      if (bd) {
+        var ac = state.accounts.filter(function (x) { return x.id === acctEditing; })[0], bi = bd.getAttribute('data-bal-del');
+        if (ac) {
+          if (acctGone[bi]) delete acctGone[bi]; else acctGone[bi] = 1;
+          renderAcctHistory(ac); var again = $('#aHistList [data-bal-del="' + bi + '"]'); if (again) again.focus();
+        }
+      }
     });
     on('#dedMoveBtn', 'click', openMove);
     on('#setTargets', 'click', openTargets); on('#tSaveBtn', 'click', saveTargets); on('#tCancel', 'click', function () { $('#tgtDlg').close(); });

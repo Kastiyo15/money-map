@@ -1,12 +1,15 @@
   /* ---------- replace the whole dataset safely ---------- */
   function replaceState(next, reason, toastMsg) {
     var before = state;
-    if (!MP.isPristine(before) && !readOnly) takeSnapshot(reason, before);
+    if (!MP.isPristine(before) && !readOnly && storageOk && !takeSnapshot(reason, before)) {
+      toast('There isn’t room to keep a copy of your current numbers, so nothing was changed. Download a backup first, then try again.', null, 10000); return false;
+    }
     var keepBackup = before ? before.lastBackup : null;
-    state = MP.normState(MP.clone(next)); state.sample = !!next.sample; state.lastBackup = keepBackup;
+    state = MP.normState(MP.clone(next)); state.lastBackup = keepBackup; MP.stampDates(state, todayISO());
     if (readOnly && readOnlyReason === 'unreadable') { readOnly = false; readOnlyReason = ''; }
-    save(); renderAll();
+    save(true); renderAll();
     if (toastMsg) toast(toastMsg, function () { replaceState(before, 'Before undoing', null); });
+    return true;
   }
 
   /* ---------- backup, restore, export ---------- */
@@ -30,10 +33,10 @@
     }).catch(function () { toast('The backup couldn’t be checked, so it wasn’t downloaded. Nothing has changed.'); });
   }
   function exportCsv() {
-    var rows = [['Type', 'Name', 'Amount as entered', 'How often', 'Group', 'Per year', 'Monthly average', 'Counted', 'Payment date', 'End date', 'Counts towards']];
+    var rows = [['Type', 'Name', 'Amount as entered', 'How often', 'Group', 'Per year', 'Monthly average', 'Counted', 'Payment date', 'Start date', 'End date', 'Counts towards']];
     function add(type, i) {
       var l = MP.line(i);
-      rows.push([type, i.name, i.amount, FREQ[i.freq] ? FREQ[i.freq].label : i.freq, type === 'Expense' ? i.cat : '', (l.annual / 100).toFixed(2), (l.monthly / 100).toFixed(2), (l.counted && MP.live(i, todayISO())) ? 'Yes' : 'No', i.due || '', i.end || '', MP.ISA_LABEL[i.isa] || '']);
+      rows.push([type, i.name, i.amount, FREQ[i.freq] ? FREQ[i.freq].label : i.freq, type === 'Expense' ? i.cat : '', (l.annual / 100).toFixed(2), (l.monthly / 100).toFixed(2), (l.counted && MP.live(i, todayISO())) ? 'Yes' : 'No', i.due || '', i.start || '', i.end || '', MP.ISA_LABEL[i.isa] || '']);
     }
     state.income.forEach(function (i) { add('Income', i); });
     state.expenses.forEach(function (i) { add('Expense', i); });
@@ -82,7 +85,7 @@
     replaceState(data, 'Before restoring a backup', 'Backup restored.');
   }
   function closeIf(sel) { var d = $(sel); if (d && d.open) d.close(); }
-  function clearAll() { replaceState(blankState(cur()), 'Before clearing everything', 'Cleared. Add your own numbers below.'); $('#entry').scrollIntoView({ behavior: 'smooth' }); }
+  function clearAll() { if (!replaceState(blankState(cur()), 'Before clearing everything', 'Cleared. Add your own numbers below.')) return; $('#entry').scrollIntoView({ behavior: 'smooth' }); }
 
   /* ---------- earlier versions ---------- */
   function openSnapshots() {
@@ -138,7 +141,11 @@
     $('#cmpLocal').textContent = describe(localState); $('#cmpCloud').textContent = describe(otherState);
     $('#cfLocal').textContent = c.local; $('#cfCloud').textContent = c.cloud;
     return new Promise(function (resolve) {
-      function done(v) { d.oncancel = null; if (d.open) d.close(); resolve(v); }
+      function done(v) {
+        d.oncancel = null; if (d.open) d.close();
+        if (v === 'local' && state.sample && (kind === 'device' || kind === 'legacy')) { keepSample(); writeData(); renderAll(); }   // choosing them makes them real
+        resolve(v);
+      }
       $('#cfLocal').onclick = function () { done('local'); };
       $('#cfCloud').onclick = function () { done('cloud'); };
       $('#cfLater').onclick = function () { done('later'); };

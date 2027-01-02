@@ -147,6 +147,15 @@
 
   function renderBanners() {
     $('#sampleBanner').hidden = !state.sample || readOnly;
+    if (state.sample) {
+      var back = !!snapById(state.returnTo), edited = state.sampleEdited;
+      $('#sampleText').textContent = back ? 'You’re looking at made-up sample figures. Your own numbers are saved on this device, and nothing here is synced.' + (edited ? ' Your changes to the sample aren’t kept unless you choose to.' : '')
+        : edited ? 'You’ve changed some of these sample figures. Keep them to make them your own, or clear them to start fresh. Until you keep them, they aren’t synced or added to your history.'
+        : 'You’re looking at made-up sample figures, including balances, goals and past months, so you can see how everything works. Clear them to start with your own numbers.';
+      $('#bannerReturn').hidden = !back; $('#bannerClear').hidden = back; $('#bannerKeep').hidden = back && !edited;
+      $('#bannerClear').classList.toggle('primary', !edited); $('#bannerKeep').classList.toggle('primary', edited && !back);
+      $('#bannerKeep').textContent = edited ? 'Keep these as mine' : 'Keep and edit these';
+    }
     $('#storageWarn').hidden = storageOk;
     var ro = $('#readOnlyBanner');
     ro.hidden = !readOnly;
@@ -224,7 +233,11 @@
       isaF = document.createElement('label'); isaF.className = 'dtl-f'; isaF.appendChild(document.createTextNode('Counts towards')); isaF.appendChild(isaSel);
     }
     var hint = document.createElement('p'); hint.className = 'dtl-hint';
-    extra.appendChild(endF); if (isaF) extra.appendChild(isaF); extra.appendChild(hint);
+    var startIn = document.createElement('input'); startIn.type = 'date'; startIn.value = MP.parseISO(item.start) ? item.start : '';
+    var startClear = document.createElement('button'); startClear.type = 'button'; startClear.className = 'btn ghost sm'; startClear.textContent = 'Clear';
+    var startF = document.createElement('label'); startF.className = 'dtl-f'; startF.appendChild(document.createTextNode('Start date (optional)'));
+    var startBox = document.createElement('span'); startBox.className = 'inl'; startBox.appendChild(startIn); startBox.appendChild(startClear); startF.appendChild(startBox);
+    extra.appendChild(startF); extra.appendChild(endF); if (isaF) extra.appendChild(isaF); extra.appendChild(hint);
     var err = document.createElement('p'); err.className = 'row-err'; err.hidden = true;
     err.id = 'err-' + item.id; err.setAttribute('role', 'status');
 
@@ -232,20 +245,21 @@
       name.setAttribute('aria-label', label('name').trim() || 'Name');
       amt.setAttribute('aria-label', label('amount'));
       freq.setAttribute('aria-label', label('frequency'));
-      due.setAttribute('aria-label', label('payment date')); endIn.setAttribute('aria-label', label('end date')); if (isaSel) isaSel.setAttribute('aria-label', label('counts towards'));
-      dtl.setAttribute('aria-label', 'Options for ' + (item.name || 'this row') + (kind === 'expenses' ? ': end date and ISA' : ': end date'));
+      due.setAttribute('aria-label', label('payment date')); endIn.setAttribute('aria-label', label('end date')); startIn.setAttribute('aria-label', label('start date')); if (isaSel) isaSel.setAttribute('aria-label', label('counts towards'));
+      dtl.setAttribute('aria-label', 'Options for ' + (item.name || 'this row') + (kind === 'expenses' ? ': start date, end date and ISA' : ': start and end dates'));
       if (cat) cat.setAttribute('aria-label', label(kind === 'income' ? 'pay type' : kind === 'deductions' ? 'deduction type' : 'group'));
       del.setAttribute('aria-label', 'Remove ' + (item.name || 'this row'));
     }
     function refresh() {
       var l = MP.line(item);
       var nd = MP.nextDue(item, todayISO());
-      var endv = MP.parseISO(item.end) ? item.end : '', ended = !MP.live(item, todayISO()), bits = [];
-      if (nd) bits.push('Next ' + fmtDay(nd)); if (endv) bits.push((ended ? 'ended ' : 'ends ') + fmtEnd(endv)); if (item.isa && ISA_SHORT[item.isa]) bits.push(ISA_SHORT[item.isa]);
+      var endv = MP.parseISO(item.end) ? item.end : '', ph = MP.phase(item, todayISO()), ended = ph === 'ended', future = ph === 'future', bits = [];
+      if (future) bits.push('starts ' + fmtEnd(item.start));
+      if (nd && !future) bits.push('Next ' + fmtDay(nd)); if (endv) bits.push((ended ? 'ended ' : 'ends ') + fmtEnd(endv)); if (item.isa && ISA_SHORT[item.isa]) bits.push(ISA_SHORT[item.isa]);
       var tag = bits.join(', '); tag = tag.charAt(0).toUpperCase() + tag.slice(1);
       mon.innerHTML = (l.counted ? esc(fmt(l.monthly)) + '<span class="u"> a month on average</span>' : '') + (bits.length ? '<small>' + esc(tag) + '</small>' : '');
-      row.classList.toggle('is-ended', ended); dtl.classList.toggle('has', !!endv || !!item.isa);
-      hint.textContent = ended ? 'This has ended, so it no longer counts in your totals.' : endv ? 'Counted up to and including this date, then it stops.' : '';
+      row.classList.toggle('is-ended', ph !== 'live'); dtl.classList.toggle('has', !!endv || !!item.isa || !!MP.parseISO(item.start));
+      hint.textContent = endv && item.start && item.start > endv ? 'The end date is before the start date, so this never counts.' : future ? 'Not counted in your totals until it starts.' : ended ? 'This has ended, so it no longer counts in your totals.' : endv ? 'Counted up to and including this date, then it stops.' : '';
       if (isaF) isaF.hidden = item.cat !== 'Savings';
       err.hidden = !l.issue; err.textContent = l.issue ? l.issue + ' Not counted until fixed.' : '';
       amt.classList.toggle('invalid', MP.parseAmount(item.amount).state === 'invalid');
@@ -253,7 +267,7 @@
       if (!err.hidden) amt.setAttribute('aria-describedby', err.id); else amt.removeAttribute('aria-describedby');
     }
     labels(); refresh();
-    if (readOnly) [name, amt, freq, cat, due, endIn, endClear, isaSel, del].forEach(function (el) { if (el) el.disabled = true; });
+    if (readOnly) [name, amt, freq, cat, due, startIn, startClear, endIn, endClear, isaSel, del].forEach(function (el) { if (el) el.disabled = true; });
 
     name.addEventListener('input', function () { item.name = name.value.slice(0, MP.MAX_NAME); labels(); changed(); });
     amt.addEventListener('input', function () {
@@ -270,7 +284,9 @@
       else { item.cat = cat.value; if (kind === 'expenses' && item.cat !== 'Savings' && item.isa) { delete item.isa; if (isaSel) isaSel.value = ''; } }
       refresh(); changed();
     });
-    dtl.addEventListener('click', function () { var open = extra.hidden; extra.hidden = !open; dtl.setAttribute('aria-expanded', String(open)); if (open) { detailsOpen[item.id] = 1; endIn.focus(); } else delete detailsOpen[item.id]; });
+    dtl.addEventListener('click', function () { var open = extra.hidden; extra.hidden = !open; dtl.setAttribute('aria-expanded', String(open)); if (open) { detailsOpen[item.id] = 1; startIn.focus(); } else delete detailsOpen[item.id]; });
+    startIn.addEventListener('change', function () { item.start = MP.parseISO(startIn.value) ? startIn.value : ''; refresh(); changed(); });
+    startClear.addEventListener('click', function () { startIn.value = ''; item.start = ''; refresh(); changed(); });
     endIn.addEventListener('change', function () { item.end = MP.parseISO(endIn.value) ? endIn.value : ''; refresh(); changed(); });
     endClear.addEventListener('click', function () { endIn.value = ''; item.end = ''; refresh(); changed(); });
     if (isaSel) isaSel.addEventListener('change', function () { if (isaSel.value) item.isa = isaSel.value; else delete item.isa; refresh(); changed(); });
@@ -285,7 +301,7 @@
     del.addEventListener('click', function () {
       var list = state[kind], idx = list.indexOf(item);
       if (idx < 0) return;
-      list.splice(idx, 1);
+      settleIsa(item); list.splice(idx, 1);
       renderList(kind); changed();
       toast('Removed ' + (item.name ? '“' + item.name + '”' : 'the row') + '.', function () {
         state[kind].splice(Math.min(idx, state[kind].length), 0, item);

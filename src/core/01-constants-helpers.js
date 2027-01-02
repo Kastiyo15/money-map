@@ -2,7 +2,7 @@
   'use strict';
 
   var SCHEMA = 2;                       // data format version written by this page
-  var VERSION = '1.1, December 2026';
+  var VERSION = '1.3.0, January 2027';
   var APP_ID = 'monthly-picture';
   var MAX_AMOUNT_PENCE = 1000000000;    // 10,000,000.00
   var MAX_NAME = 80;
@@ -17,8 +17,8 @@
     quarterly:   { label: 'Quarterly',      perYear: 4 },
     yearly:      { label: 'Yearly',         perYear: 1 }
   };
-  var LOCAL_ONLY = ['sample', 'lastBackup'];                         // never leave this device
-  var COMPARE_SKIP = ['sample', 'lastBackup', 'updatedAt', 'schemaVersion', 'history'];   // history is merged by month, never compared
+  var LOCAL_ONLY = ['sample', 'sampleEdited', 'returnTo', 'lastBackup'];                         // never leave this device
+  var COMPARE_SKIP = ['sample', 'sampleEdited', 'returnTo', 'lastBackup', 'updatedAt', 'schemaVersion', 'history'];   // history is merged by month, never compared
 
   /* ---------- small helpers ---------- */
   function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }

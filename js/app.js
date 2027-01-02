@@ -151,7 +151,7 @@
         { name: 'Old free trial', amount: 9.99, freq: 'monthly', end: isoPlus(-20) }
       ]),
       accounts: [
-        { id: A.cur, name: 'Current account', type: 'current', balances: bal([620, 480, 910, 560, 730, 840]) },
+        { id: A.cur, name: 'Current account', type: 'current', balances: bal([1420, 1280, 1710, 1360, 1530, 1640]) },
         { id: A.sav, name: 'Easy-access saver', type: 'savings', balances: bal([2600, 2950, 3300, 3550, 3900, 4250]) },
         { id: A.cash, name: 'Cash ISA', type: 'isa', balances: bal([3000, 3180, 3350, 3520, 3700, 3880]) },
         { id: A.ss, name: 'Stocks and shares ISA', type: 'ssisa', balances: bal([6400, 6700, 6550, 7200, 7650, 8100]) },
@@ -162,20 +162,20 @@
       ],
       goals: [
         { id: id(), name: 'Emergency fund', target: 6000, account: A.sav, monthly: 150, targetDate: isoPlus(420) },
-        { id: id(), name: 'Holiday', target: 2400, saved: 950, planItem: P.holiday, targetDate: isoPlus(270) },
+        { id: id(), name: 'Holiday', target: 2400, saved: 950, savedAt: isoPlus(-2), planItem: P.holiday, targetDate: isoPlus(270) },
         { id: id(), name: 'House deposit', target: 20000, account: A.lisa, planItem: P.lisa, targetDate: isoPlus(2000) },
         { id: id(), name: 'New laptop', target: 1200, saved: 1200 }
       ],
       targets: { spend: 55, save: 20, left: 15 },
       isa: { paid: {} }
     };
-    raw.isa.paid[String(MP.taxYear(todayISO()).startYear)] = { cash: 1200, ss: 1500, lisa: 1000 };
+    raw.isa.paid[String(MP.taxYear(todayISO()).startYear)] = { cash: 1200, ss: 1500, lisa: 1000, asOf: isoPlus(-2) };
     var t = MP.totals(MP.normState(raw), todayISO()), spendAdj = [-9500, 4200, -2100, 7800, 1300, -3600], saveAdj = [-10000, -10000, 0, 0, 15000, 0];
     raw.history = spendAdj.map(function (adj, k) {
       var spend = t.spend + adj, savings = t.savings + saveAdj[k];
       return { month: monthKey(k - 6), inc: t.inc, spend: spend, savings: savings, left: t.inc - spend - savings, ded: t.ded, pension: t.pension, sub: t.sub, byCat: MP.clone(t.byCat), sample: true };
     });
-    return MP.normState(raw);
+    return MP.stampDates(MP.normState(raw), todayISO());
   }
   function blankState(currency) {
     return MP.normState({
@@ -194,7 +194,9 @@
       try { w = JSON.parse(raw2); } catch (e) { return { kind: 'unreadable', raw: raw2, source: 'current' }; }
       if (!isObj(w) || !MP.hasLists(w.state)) return { kind: 'unreadable', raw: raw2, source: 'current' };
       if (MP.isNewer(w) || MP.isNewer(w.state)) return { kind: 'newer', state: MP.normState(w.state), rev: w.rev | 0 };
-      return { kind: 'ok', state: MP.normState(w.state), rev: typeof w.rev === 'number' ? w.rev : 0 };
+      var st = MP.stampDates(MP.normState(w.state), todayISO());
+      if (st.sample && !('sampleEdited' in w.state)) st.sampleEdited = true;   // saved before edits were tracked, so assume there are some
+      return { kind: 'ok', state: st, rev: typeof w.rev === 'number' ? w.rev : 0 };
     }
     var raw1 = lsGet(K.legacy);
     if (raw1 !== null) {
@@ -202,7 +204,7 @@
       try { o = JSON.parse(raw1); } catch (e) { return { kind: 'unreadable', raw: raw1, source: 'previous' }; }
       if (!MP.hasLists(o)) return { kind: 'unreadable', raw: raw1, source: 'previous' };
       if (MP.isNewer(o)) return { kind: 'newer', state: MP.normState(o), rev: 0 };
-      return { kind: 'migrate', state: MP.normState(o), raw: raw1 };
+      return { kind: 'migrate', state: MP.stampDates(MP.normState(Object.assign({}, o, { sampleEdited: !!o.sample })), todayISO()), raw: raw1 };
     }
     return { kind: 'empty' };
   }
@@ -219,13 +221,15 @@
     storageOk = false; $('#storageWarn').hidden = false; setStatus('bad', 'Not saving');
     return false;
   }
-  function save() {
+  /* whole: the entire dataset was just replaced. Any other save while the sample is showing means someone has typed into it. */
+  function save(whole) {
     if (readOnly) return;
+    if (state.sample && !whole && !state.sampleEdited) { state.sampleEdited = true; renderBanners(); }
     rev += 1;
     state.updatedAt = new Date().toISOString();    // shown to you only; sync never relies on it
     MP.recordHistory(state, todayISO());
     if (!writeData()) return;
-    if (syncOn()) { setStatus('pending'); engine.changed(); } else setStatus('local');
+    if (syncOn()) { setStatus(state.sample ? 'paused' : 'pending'); engine.changed(); } else setStatus('local');
   }
 
   /* ---------- saved copies (snapshots) ---------- */
@@ -257,6 +261,7 @@
     var cls = 'js-status status', txt, full;
     if (kind === 'local' || kind === 'off') { cls += ' ok'; txt = 'Saved ' + hm; full = 'Saved on this device at ' + hm; }
     else if (kind === 'pending') { txt = 'Syncing soon'; full = 'Saved here, syncing soon'; }
+    else if (kind === 'paused') { cls += ' warn'; txt = 'Sync paused'; full = 'Sync is paused while sample figures are showing'; lastSyncMsg = ''; }
     else if (kind === 'busy') { cls += ' busy'; txt = full = 'Syncing…'; }
     else if (kind === 'ok') { cls += ' ok'; txt = 'Synced ' + hm; full = 'Synced at ' + hm; lastSyncMsg = ''; }
     else if (kind === 'offline') { cls += ' warn'; txt = 'Offline, retrying'; full = 'Offline. Sync will retry.'; lastSyncMsg = msg || ''; }
@@ -438,6 +443,15 @@
 
   function renderBanners() {
     $('#sampleBanner').hidden = !state.sample || readOnly;
+    if (state.sample) {
+      var back = !!snapById(state.returnTo), edited = state.sampleEdited;
+      $('#sampleText').textContent = back ? 'You’re looking at made-up sample figures. Your own numbers are saved on this device, and nothing here is synced.' + (edited ? ' Your changes to the sample aren’t kept unless you choose to.' : '')
+        : edited ? 'You’ve changed some of these sample figures. Keep them to make them your own, or clear them to start fresh. Until you keep them, they aren’t synced or added to your history.'
+        : 'You’re looking at made-up sample figures, including balances, goals and past months, so you can see how everything works. Clear them to start with your own numbers.';
+      $('#bannerReturn').hidden = !back; $('#bannerClear').hidden = back; $('#bannerKeep').hidden = back && !edited;
+      $('#bannerClear').classList.toggle('primary', !edited); $('#bannerKeep').classList.toggle('primary', edited && !back);
+      $('#bannerKeep').textContent = edited ? 'Keep these as mine' : 'Keep and edit these';
+    }
     $('#storageWarn').hidden = storageOk;
     var ro = $('#readOnlyBanner');
     ro.hidden = !readOnly;
@@ -515,7 +529,11 @@
       isaF = document.createElement('label'); isaF.className = 'dtl-f'; isaF.appendChild(document.createTextNode('Counts towards')); isaF.appendChild(isaSel);
     }
     var hint = document.createElement('p'); hint.className = 'dtl-hint';
-    extra.appendChild(endF); if (isaF) extra.appendChild(isaF); extra.appendChild(hint);
+    var startIn = document.createElement('input'); startIn.type = 'date'; startIn.value = MP.parseISO(item.start) ? item.start : '';
+    var startClear = document.createElement('button'); startClear.type = 'button'; startClear.className = 'btn ghost sm'; startClear.textContent = 'Clear';
+    var startF = document.createElement('label'); startF.className = 'dtl-f'; startF.appendChild(document.createTextNode('Start date (optional)'));
+    var startBox = document.createElement('span'); startBox.className = 'inl'; startBox.appendChild(startIn); startBox.appendChild(startClear); startF.appendChild(startBox);
+    extra.appendChild(startF); extra.appendChild(endF); if (isaF) extra.appendChild(isaF); extra.appendChild(hint);
     var err = document.createElement('p'); err.className = 'row-err'; err.hidden = true;
     err.id = 'err-' + item.id; err.setAttribute('role', 'status');
 
@@ -523,20 +541,21 @@
       name.setAttribute('aria-label', label('name').trim() || 'Name');
       amt.setAttribute('aria-label', label('amount'));
       freq.setAttribute('aria-label', label('frequency'));
-      due.setAttribute('aria-label', label('payment date')); endIn.setAttribute('aria-label', label('end date')); if (isaSel) isaSel.setAttribute('aria-label', label('counts towards'));
-      dtl.setAttribute('aria-label', 'Options for ' + (item.name || 'this row') + (kind === 'expenses' ? ': end date and ISA' : ': end date'));
+      due.setAttribute('aria-label', label('payment date')); endIn.setAttribute('aria-label', label('end date')); startIn.setAttribute('aria-label', label('start date')); if (isaSel) isaSel.setAttribute('aria-label', label('counts towards'));
+      dtl.setAttribute('aria-label', 'Options for ' + (item.name || 'this row') + (kind === 'expenses' ? ': start date, end date and ISA' : ': start and end dates'));
       if (cat) cat.setAttribute('aria-label', label(kind === 'income' ? 'pay type' : kind === 'deductions' ? 'deduction type' : 'group'));
       del.setAttribute('aria-label', 'Remove ' + (item.name || 'this row'));
     }
     function refresh() {
       var l = MP.line(item);
       var nd = MP.nextDue(item, todayISO());
-      var endv = MP.parseISO(item.end) ? item.end : '', ended = !MP.live(item, todayISO()), bits = [];
-      if (nd) bits.push('Next ' + fmtDay(nd)); if (endv) bits.push((ended ? 'ended ' : 'ends ') + fmtEnd(endv)); if (item.isa && ISA_SHORT[item.isa]) bits.push(ISA_SHORT[item.isa]);
+      var endv = MP.parseISO(item.end) ? item.end : '', ph = MP.phase(item, todayISO()), ended = ph === 'ended', future = ph === 'future', bits = [];
+      if (future) bits.push('starts ' + fmtEnd(item.start));
+      if (nd && !future) bits.push('Next ' + fmtDay(nd)); if (endv) bits.push((ended ? 'ended ' : 'ends ') + fmtEnd(endv)); if (item.isa && ISA_SHORT[item.isa]) bits.push(ISA_SHORT[item.isa]);
       var tag = bits.join(', '); tag = tag.charAt(0).toUpperCase() + tag.slice(1);
       mon.innerHTML = (l.counted ? esc(fmt(l.monthly)) + '<span class="u"> a month on average</span>' : '') + (bits.length ? '<small>' + esc(tag) + '</small>' : '');
-      row.classList.toggle('is-ended', ended); dtl.classList.toggle('has', !!endv || !!item.isa);
-      hint.textContent = ended ? 'This has ended, so it no longer counts in your totals.' : endv ? 'Counted up to and including this date, then it stops.' : '';
+      row.classList.toggle('is-ended', ph !== 'live'); dtl.classList.toggle('has', !!endv || !!item.isa || !!MP.parseISO(item.start));
+      hint.textContent = endv && item.start && item.start > endv ? 'The end date is before the start date, so this never counts.' : future ? 'Not counted in your totals until it starts.' : ended ? 'This has ended, so it no longer counts in your totals.' : endv ? 'Counted up to and including this date, then it stops.' : '';
       if (isaF) isaF.hidden = item.cat !== 'Savings';
       err.hidden = !l.issue; err.textContent = l.issue ? l.issue + ' Not counted until fixed.' : '';
       amt.classList.toggle('invalid', MP.parseAmount(item.amount).state === 'invalid');
@@ -544,7 +563,7 @@
       if (!err.hidden) amt.setAttribute('aria-describedby', err.id); else amt.removeAttribute('aria-describedby');
     }
     labels(); refresh();
-    if (readOnly) [name, amt, freq, cat, due, endIn, endClear, isaSel, del].forEach(function (el) { if (el) el.disabled = true; });
+    if (readOnly) [name, amt, freq, cat, due, startIn, startClear, endIn, endClear, isaSel, del].forEach(function (el) { if (el) el.disabled = true; });
 
     name.addEventListener('input', function () { item.name = name.value.slice(0, MP.MAX_NAME); labels(); changed(); });
     amt.addEventListener('input', function () {
@@ -561,7 +580,9 @@
       else { item.cat = cat.value; if (kind === 'expenses' && item.cat !== 'Savings' && item.isa) { delete item.isa; if (isaSel) isaSel.value = ''; } }
       refresh(); changed();
     });
-    dtl.addEventListener('click', function () { var open = extra.hidden; extra.hidden = !open; dtl.setAttribute('aria-expanded', String(open)); if (open) { detailsOpen[item.id] = 1; endIn.focus(); } else delete detailsOpen[item.id]; });
+    dtl.addEventListener('click', function () { var open = extra.hidden; extra.hidden = !open; dtl.setAttribute('aria-expanded', String(open)); if (open) { detailsOpen[item.id] = 1; startIn.focus(); } else delete detailsOpen[item.id]; });
+    startIn.addEventListener('change', function () { item.start = MP.parseISO(startIn.value) ? startIn.value : ''; refresh(); changed(); });
+    startClear.addEventListener('click', function () { startIn.value = ''; item.start = ''; refresh(); changed(); });
     endIn.addEventListener('change', function () { item.end = MP.parseISO(endIn.value) ? endIn.value : ''; refresh(); changed(); });
     endClear.addEventListener('click', function () { endIn.value = ''; item.end = ''; refresh(); changed(); });
     if (isaSel) isaSel.addEventListener('change', function () { if (isaSel.value) item.isa = isaSel.value; else delete item.isa; refresh(); changed(); });
@@ -576,7 +597,7 @@
     del.addEventListener('click', function () {
       var list = state[kind], idx = list.indexOf(item);
       if (idx < 0) return;
-      list.splice(idx, 1);
+      settleIsa(item); list.splice(idx, 1);
       renderList(kind); changed();
       toast('Removed ' + (item.name ? '“' + item.name + '”' : 'the row') + '.', function () {
         state[kind].splice(Math.min(idx, state[kind].length), 0, item);
@@ -617,12 +638,15 @@
   /* ---------- replace the whole dataset safely ---------- */
   function replaceState(next, reason, toastMsg) {
     var before = state;
-    if (!MP.isPristine(before) && !readOnly) takeSnapshot(reason, before);
+    if (!MP.isPristine(before) && !readOnly && storageOk && !takeSnapshot(reason, before)) {
+      toast('There isn’t room to keep a copy of your current numbers, so nothing was changed. Download a backup first, then try again.', null, 10000); return false;
+    }
     var keepBackup = before ? before.lastBackup : null;
-    state = MP.normState(MP.clone(next)); state.sample = !!next.sample; state.lastBackup = keepBackup;
+    state = MP.normState(MP.clone(next)); state.lastBackup = keepBackup; MP.stampDates(state, todayISO());
     if (readOnly && readOnlyReason === 'unreadable') { readOnly = false; readOnlyReason = ''; }
-    save(); renderAll();
+    save(true); renderAll();
     if (toastMsg) toast(toastMsg, function () { replaceState(before, 'Before undoing', null); });
+    return true;
   }
 
   /* ---------- backup, restore, export ---------- */
@@ -646,10 +670,10 @@
     }).catch(function () { toast('The backup couldn’t be checked, so it wasn’t downloaded. Nothing has changed.'); });
   }
   function exportCsv() {
-    var rows = [['Type', 'Name', 'Amount as entered', 'How often', 'Group', 'Per year', 'Monthly average', 'Counted', 'Payment date', 'End date', 'Counts towards']];
+    var rows = [['Type', 'Name', 'Amount as entered', 'How often', 'Group', 'Per year', 'Monthly average', 'Counted', 'Payment date', 'Start date', 'End date', 'Counts towards']];
     function add(type, i) {
       var l = MP.line(i);
-      rows.push([type, i.name, i.amount, FREQ[i.freq] ? FREQ[i.freq].label : i.freq, type === 'Expense' ? i.cat : '', (l.annual / 100).toFixed(2), (l.monthly / 100).toFixed(2), (l.counted && MP.live(i, todayISO())) ? 'Yes' : 'No', i.due || '', i.end || '', MP.ISA_LABEL[i.isa] || '']);
+      rows.push([type, i.name, i.amount, FREQ[i.freq] ? FREQ[i.freq].label : i.freq, type === 'Expense' ? i.cat : '', (l.annual / 100).toFixed(2), (l.monthly / 100).toFixed(2), (l.counted && MP.live(i, todayISO())) ? 'Yes' : 'No', i.due || '', i.start || '', i.end || '', MP.ISA_LABEL[i.isa] || '']);
     }
     state.income.forEach(function (i) { add('Income', i); });
     state.expenses.forEach(function (i) { add('Expense', i); });
@@ -698,7 +722,7 @@
     replaceState(data, 'Before restoring a backup', 'Backup restored.');
   }
   function closeIf(sel) { var d = $(sel); if (d && d.open) d.close(); }
-  function clearAll() { replaceState(blankState(cur()), 'Before clearing everything', 'Cleared. Add your own numbers below.'); $('#entry').scrollIntoView({ behavior: 'smooth' }); }
+  function clearAll() { if (!replaceState(blankState(cur()), 'Before clearing everything', 'Cleared. Add your own numbers below.')) return; $('#entry').scrollIntoView({ behavior: 'smooth' }); }
 
   /* ---------- earlier versions ---------- */
   function openSnapshots() {
@@ -754,7 +778,11 @@
     $('#cmpLocal').textContent = describe(localState); $('#cmpCloud').textContent = describe(otherState);
     $('#cfLocal').textContent = c.local; $('#cfCloud').textContent = c.cloud;
     return new Promise(function (resolve) {
-      function done(v) { d.oncancel = null; if (d.open) d.close(); resolve(v); }
+      function done(v) {
+        d.oncancel = null; if (d.open) d.close();
+        if (v === 'local' && state.sample && (kind === 'device' || kind === 'legacy')) { keepSample(); writeData(); renderAll(); }   // choosing them makes them real
+        resolve(v);
+      }
       $('#cfLocal').onclick = function () { done('local'); };
       $('#cfCloud').onclick = function () { done('cloud'); };
       $('#cfLater').onclick = function () { done('later'); };
@@ -828,12 +856,12 @@
       getLocal: function () { return { state: state, rev: rev }; },
       applyRemote: function (rs, message) {
         var keep = state.lastBackup;
-        state = MP.normState(MP.clone(rs)); state.sample = false; state.lastBackup = keep;
+        state = MP.normState(MP.clone(rs)); state.sample = false; state.lastBackup = keep; MP.stampDates(state, todayISO());
         rev += 1; writeData(); renderAll();
         if (message) toast(message + ' The previous copy is under Earlier versions.');
         return rev;
       },
-      snapshot: function (reason, st) { takeSnapshot(reason, st); },
+      snapshot: function (reason, st) { if (!takeSnapshot(reason, st)) throw new Error('There isn’t room on this device to keep a copy of your numbers first, so nothing was changed. Download a backup, then sync again.'); },
       askConflict: ask,
       onStatus: function (kind, msg) {
         setStatus(kind, msg);
@@ -904,7 +932,7 @@
           syMsg('That passphrase doesn’t match your existing cloud data. Nothing was changed. Try again.', 'bad');
           return;
         }
-        if (e) syMsg(e.message, 'bad'); else syMsg('All synced. Changes now sync automatically.', 'ok');
+        if (e) syMsg(e.message, 'bad'); else if (state.sample) syMsg('Connected. Nothing is uploaded while sample figures are showing.', 'ok'); else syMsg('All synced. Changes now sync automatically.', 'ok');
       })
       .catch(function (e) { syMsg(e instanceof TypeError ? 'Can’t reach GitHub. Check your connection.' : e.message, 'bad'); });
   }
@@ -950,6 +978,13 @@
   function setSyms() { Array.prototype.forEach.call(document.querySelectorAll('.js-sym'), function (e) { e.textContent = SYMBOLS[cur()]; }); }
   var KIND_LABEL = { income: 'Income', expenses: 'Bill', subs: 'Subscription' };
 
+  /* Turn sample figures into the user's own. The sample's made-up past months go, so history only ever holds real ones. */
+  function keepSample() {
+    var had = state.history.length;
+    state.history = state.history.filter(function (h) { return !h.sample; });
+    state.sample = false; state.sampleEdited = false; state.returnTo = '';
+    return had !== state.history.length;
+  }
   function renderUpcoming() {
     var host = $('#upcoming'), sumEl = $('#upSum');
     var any = MP.KINDS.some(function (k) { return state[k].some(function (i) { return MP.parseISO(i.due); }); });
@@ -958,32 +993,34 @@
     if (!any) { host.innerHTML = '<p class="empty-msg">Add a payment date to a bill, subscription or income in your Plan and upcoming payments will show here.</p>'; return; }
     if (!list.length) { host.innerHTML = '<p class="empty-msg">Nothing due in the next 30 days.</p>'; return; }
     var out = sum(list.filter(function (x) { return x.kind !== 'income'; }).map(function (x) { return x.pence; }));
-    var inn = sum(list.filter(function (x) { return x.kind === 'income'; }).map(function (x) { return x.pence; }));
+    var inn = sum(list.filter(function (x) { return x.kind === 'income'; }).map(function (x) { return x.net; }));
     sumEl.innerHTML = '<b>' + esc(fmt(out)) + '</b> going out'; if (inn) $('#upCap').innerHTML = 'Next 30 days, <b>' + esc(fmt(inn)) + '</b> coming in';
     host.innerHTML = '<ul class="up-list">' + list.slice(0, 2).map(function (x) {
       var o = MP.parseISO(x.date), renew = x.kind === 'subs' || x.item.freq === 'yearly', inc = x.kind === 'income';
       var away = x.inDays === 0 ? 'Today' : x.inDays === 1 ? 'Tomorrow' : 'In ' + x.inDays + ' days';
       return '<li class="up"><span class="up-date"><b>' + o.d + '</b>' + esc(fmtDay(x.date).replace(/^\d+\s/, '')) + '</span><span class="up-main"><span class="up-name">' + esc(x.item.name || 'Untitled') +
-        '</span><span class="up-sub">' + esc(KIND_LABEL[x.kind] + (renew && !inc ? ' renewal' : '')) + ', ' + away.toLowerCase() + '</span></span><span class="up-v' + (inc ? ' pos' : '') + '">' + (inc ? '+' : '−') + esc(fmt(x.pence)) + '</span></li>';
+        '</span><span class="up-sub">' + esc(KIND_LABEL[x.kind] + (renew && !inc ? ' renewal' : '')) + ', ' + away.toLowerCase() + '</span></span><span class="up-v' + (inc ? ' pos' : '') + '">' + (inc ? '+' : '−') + esc(fmt(inc ? x.net : x.pence)) + '</span></li>';
     }).join('') + '</ul>'; if (list.length > 2) $('#upMore').textContent = 'And ' + (list.length - 2) + ' more';
   }
   function goalCard(g, compact) {
     var s = MP.goalStatus(g, state, todayISO()), pct = Math.round(s.pct * 100);
-    var badge = s.done ? '<span class="badge badge-gold">Reached</span>' : (s.onTrack === false ? '<span class="badge badge-warn">Behind</span>' : (s.onTrack ? '<span class="badge">On track</span>' : ''));
+    var badge = s.done ? '<span class="badge badge-gold">Reached</span>' : s.check ? '<span class="badge badge-gold">Check balance</span>' : (s.onTrack === false ? '<span class="badge badge-warn">Behind</span>' : (s.onTrack ? '<span class="badge">On track</span>' : ''));
     var head = '<div class="goal-h"><h3>' + esc(g.name || 'Untitled goal') + '</h3>' + badge + '</div>';
     var bar = '<div class="meter gold goal-bar" role="img" aria-label="' + pct + '% saved"><i style="width:' + (s.pct * 100).toFixed(1) + '%"></i></div>';
-    var meta = '<div class="goal-meta"><span>' + esc(fmt(s.saved)) + ' of ' + esc(fmt(s.target)) + '</span><span>' + (s.done ? 'Target reached' : pct + '%' + (s.eta ? ', ' + esc(fmtMonth(s.eta)) : '')) + '</span></div>';
+    var meta = '<div class="goal-meta"><span>' + esc(fmt(s.saved)) + ' of ' + esc(fmt(s.target)) + '</span><span>' + (s.done ? 'Target reached' : s.check ? 'Should be reached' : pct + '%' + (s.eta ? ', ' + esc(fmtMonth(s.eta)) : '')) + '</span></div>';
     if (compact) return '<div class="goal-row">' + head + bar + meta + '</div>';
     var facts = [
-      ['Saved so far', fmt(s.saved) + (s.savedFromAccount ? ' (account balance)' : '')],
+      ['Saved so far', fmt(s.saved) + (s.savedFromAccount ? (s.sharedAccount ? ' (share of balance)' : ' (account balance)') : s.estimated ? ' (estimated)' : '')],
       ['Still to save', s.done ? 'Nothing, target reached' : fmt(s.remaining)],
-      ['Monthly contribution', s.monthly ? fmt(s.monthly) + (s.monthlyFromPlan ? ' (from your plan)' : '') : 'Not set'],
-      ['Estimated completion', s.done ? 'Reached' : (s.eta ? fmtMonth(s.eta) + ', ' + s.months + ' month' + (s.months === 1 ? '' : 's') : 'Add a monthly contribution to estimate')]
+      ['Monthly contribution', s.monthly ? fmt(s.monthly) + (s.monthlyFromPlan ? (s.sharedPlan ? ' (share of your plan)' : ' (from your plan)') : '') : 'Not set'],
+      ['Estimated completion', s.done ? 'Reached' : s.check ? 'Should be reached by now' : (s.eta ? fmtMonth(s.eta) + ', ' + s.months + ' month' + (s.months === 1 ? '' : 's') : 'Add a monthly contribution to estimate')]
     ];
-    if (MP.parseISO(g.targetDate)) facts.push(['Target date', fmtMonth(g.targetDate) + (s.done ? '' : (s.onTrack ? ', on track' : ', needs ' + fmt(s.need) + ' a month'))]);
+    if (MP.parseISO(g.targetDate)) facts.push(['Target date', fmtMonth(g.targetDate) + (s.done || s.check ? '' : (s.onTrack ? ', on track' : ', needs ' + fmt(s.need) + ' a month'))]);
     return '<article class="card goal">' + head + '<div class="goal-fig">' + moneyHTML(s.saved) + '<span>of ' + esc(fmt(s.target)) + '</span></div>' + bar +
       '<div class="goal-meta"><span>' + pct + '% saved</span><span>' + (s.done ? 'Target reached' : esc(fmt(s.remaining)) + ' to go') + '</span></div>' +
       '<dl class="facts">' + facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      (s.estimated ? '<p class="goal-note">You recorded ' + esc(fmt(s.recorded)) + ' on ' + esc(fmtDay(s.asOf, true)) + '. Planned contributions since then are assumed. Edit the goal to enter the real figure.</p>' : '') +
+      (s.sharedAccount ? '<p class="goal-note">This account is linked to more than one goal. Its balance fills them in the order shown here.</p>' : '') +
       (s.brokenLink ? '<p class="goal-warn">A linked account or plan item was removed, so it isn’t counted. Edit the goal to fix it.</p>' : '') +
       '<div class="goal-actions"><button class="btn" type="button" data-goal-edit="' + esc(g.id) + '"' + (readOnly ? ' disabled' : '') + '>Edit goal</button></div></article>';
   }
@@ -996,24 +1033,24 @@
   }
 
   function acctHistory(a) {
-    return a.balances.map(function (b, i) { return { i: i, date: b.date, p: MP.parseAmount(b.amount) }; })
+    return a.balances.map(function (b, i) { return { i: i, date: b.date, p: MP.parseBalance(b.amount) }; })
       .filter(function (x) { return x.p.state === 'ok' && MP.parseISO(x.date); })
       .sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.i - y.i; });
   }
   function typeLabel(t) { return MP.ACCOUNT_TYPES[t] ? MP.ACCOUNT_TYPES[t][0] : 'Other'; }
   function renderNetWorth() {
-    var accts = state.accounts, n = MP.netWorth(state);
-    var dates = accts.map(function (a) { return (MP.balanceAt(a, null) || {}).date; }).filter(Boolean).sort();
+    var accts = state.accounts, today = todayISO(), n = MP.netWorth(state, today);
+    var dates = accts.map(function (a) { return (MP.balanceAt(a, today) || {}).date; }).filter(Boolean).sort();
     $('#nwSum').innerHTML = !accts.length ? '<div class="nw-k">Net worth</div><p class="empty-msg">Add your accounts, savings, investments and debts to see your net worth.</p>'
       : '<div class="nw-k">Net worth</div><div class="nw-v' + (n.net < 0 ? ' neg' : '') + '">' + moneyHTML(n.net) + '</div>' +
         '<div class="nw-split"><div><span>Assets</span><b>' + esc(fmt(n.assets)) + '</b></div><div><span>Liabilities</span><b>' + esc(fmt(n.liabilities)) + '</b></div></div>' +
         '<p class="nw-note">' + (dates.length ? 'From your latest recorded balances, ' + esc(fmtDay(dates[0], true)) + (dates[0] !== dates[dates.length - 1] ? ' to ' + esc(fmtDay(dates[dates.length - 1], true)) : '') + '.' : 'No balances recorded yet.') + '</p>';
-    renderNwChart(MP.netWorthSeries(state));
+    renderNwChart(MP.netWorthSeries(state, today));
     $('#nwAccounts').innerHTML = !accts.length ? '<p class="empty-msg">No accounts yet. Add one to start tracking.</p>' : [['asset', 'Assets'], ['liability', 'Liabilities']].map(function (grp) {
       var list = accts.filter(function (a) { return MP.acctKind(a) === grp[0]; });
       if (!list.length) return '';
       return '<div class="acct-group">' + grp[1] + '</div>' + list.map(function (a) {
-        var h = acctHistory(a), last = h[h.length - 1], prev = null;
+        var h = acctHistory(a).filter(function (x) { return x.date <= today; }), last = h[h.length - 1], prev = null;
         for (var i = h.length - 2; i >= 0 && last; i--) if (h[i].date < last.date) { prev = h[i]; break; }
         var ch = last && prev ? last.p.pence - prev.p.pence : 0, good = grp[0] === 'asset' ? ch > 0 : ch < 0;
         return '<button type="button" class="acct" data-acct="' + esc(a.id) + '"' + (readOnly ? ' disabled' : '') + '><span class="acct-main"><span class="acct-name">' + esc(a.name || 'Untitled') + '</span><span class="acct-sub">' +
@@ -1057,6 +1094,7 @@
     $('#gSaved').value = g && g.saved !== '' ? String(g.saved) : '';
     fillSelect($('#gMonthlyFrom'), [['', 'I’ll enter it myself']].concat(state.expenses.filter(function (e) { return MP.groupOf(e) === 'Savings'; }).map(function (e) { return [e.id, 'From my plan: ' + (e.name || 'untitled') + ', ' + fmt(MP.line(e).monthly) + ' a month']; })), g ? g.planItem : '', 'Removed plan item');
     $('#gMonthly').value = g && g.monthly !== '' ? String(g.monthly) : '';
+    $('#gSavedDate').value = g && MP.parseISO(g.savedAt) ? g.savedAt : todayISO(); $('#gSavedDate').max = todayISO();
     $('#gDate').value = g && MP.parseISO(g.targetDate) ? g.targetDate : '';
     $('#gErr').textContent = ''; $('#gDelete').hidden = !g; syncGoalFields();
     $('#goalDlg').showModal(); if (!g) $('#gName').focus();
@@ -1065,12 +1103,13 @@
   function saveGoal() {
     var name = $('#gName').value.trim(), t = MP.parseAmount($('#gTarget').value), sv = MP.parseAmount($('#gSaved').value), mo = MP.parseAmount($('#gMonthly').value), d = $('#gDate').value;
     var err = !name ? 'Give the goal a name.' : (t.state !== 'ok' || t.pence <= 0) ? 'Enter a target amount, like 5000.' : (!$('#gSavedFrom').value && sv.state === 'invalid') ? 'Saved so far: ' + sv.error
-      : (!$('#gMonthlyFrom').value && mo.state === 'invalid') ? 'Monthly contribution: ' + mo.error : (d && !MP.parseISO(d)) ? 'Enter a valid target date.' : '';
+      : (!$('#gMonthlyFrom').value && mo.state === 'invalid') ? 'Monthly contribution: ' + mo.error : (d && !MP.parseISO(d)) ? 'Enter a valid target date.' : (!$('#gSavedFrom').value && sv.state === 'ok' && (!MP.parseISO($('#gSavedDate').value) || $('#gSavedDate').value > todayISO())) ? 'Enter when you had saved that much. It can’t be in the future.' : '';
     if (err) { $('#gErr').textContent = err; return; }
     var g = goalEditing ? state.goals.filter(function (x) { return x.id === goalEditing; })[0] : null, isNew = !g;
     if (!g) { g = MP.normGoal({}); state.goals.push(g); }
     g.name = name.slice(0, MP.MAX_NAME); g.target = t.pence / 100; g.account = $('#gSavedFrom').value; g.saved = sv.state === 'ok' ? sv.pence / 100 : '';
     g.planItem = $('#gMonthlyFrom').value; g.monthly = mo.state === 'ok' ? mo.pence / 100 : ''; g.targetDate = d || '';
+    g.savedAt = !g.account && sv.state === 'ok' ? $('#gSavedDate').value : '';
     settle('#goalDlg', '#gSave'); save(); renderOutputs(); toast(isNew ? 'Goal added.' : 'Goal updated.');
   }
   function deleteGoal() {
@@ -1085,26 +1124,31 @@
     $('#aTitle').textContent = a ? 'Edit account' : 'Add an account';
     $('#aName').value = a ? a.name : '';
     fillSelect($('#aType'), Object.keys(MP.ACCOUNT_TYPES).map(function (k) { return [k, MP.ACCOUNT_TYPES[k][0] + (MP.ACCOUNT_TYPES[k][1] === 'liability' ? ' (money owed)' : '')]; }), a ? a.type : 'savings', 'Other');
-    $('#aNew').hidden = !!a; $('#aBal').value = ''; $('#aDate').value = todayISO();
+    $('#aNew').hidden = !!a; $('#aBal').value = ''; $('#aDate').value = todayISO(); $('#aDate').max = todayISO(); acctGone = {}; balKeys();
     $('#aHist').hidden = !a; if (a) renderAcctHistory(a);
     $('#aErr').textContent = ''; $('#aDelete').hidden = !a;
     $('#acctDlg').showModal(); if (!a) $('#aName').focus();
   }
+  var acctGone = {};                    // balances marked for removal; nothing changes until Save
+  function readBal(type, raw) { return type === 'current' ? MP.parseBalance(raw) : MP.parseAmount(raw); }
+  function balKeys() { var c = $('#aType').value === 'current'; $('#aBal').inputMode = c ? 'text' : 'decimal'; $('#aBalHint').textContent = c ? 'If it’s overdrawn, put a minus in front, like -250.' : 'For debts, enter the amount you owe.'; }
   function renderAcctHistory(a) {
     var h = acctHistory(a).reverse();
-    $('#aHistList').innerHTML = h.length ? h.map(function (x) { return '<li><span>' + esc(fmtDay(x.date, true)) + '</span><b>' + esc(fmt(x.p.pence)) + '</b><button class="btn ghost sm" type="button" data-bal-del="' + x.i + '" aria-label="Remove the balance from ' + esc(fmtDay(x.date, true)) + '">Remove</button></li>'; }).join('')
+    $('#aHistList').innerHTML = h.length ? h.map(function (x) { var gone = acctGone[x.i]; return '<li' + (gone ? ' class="gone"' : '') + '><span>' + esc(fmtDay(x.date, true)) + (x.date > todayISO() ? ', not counted yet' : '') + '</span><b>' + esc(fmt(x.p.pence)) + '</b><button class="btn ghost sm" type="button" data-bal-del="' + x.i + '" aria-label="' + (gone ? 'Keep' : 'Remove') + ' the balance from ' + esc(fmtDay(x.date, true)) + '">' + (gone ? 'Undo' : 'Remove') + '</button></li>'; }).join('')
       : '<li><span class="mu">No balances recorded yet. Use “Update balances” to add one.</span></li>';
+    var n = Object.keys(acctGone).length; $('#aHistNote').textContent = n ? n + (n === 1 ? ' balance' : ' balances') + ' will be removed when you save.' : '';
   }
   function saveAcct() {
     var name = $('#aName').value.trim(), type = $('#aType').value;
     if (!name) { $('#aErr').textContent = 'Give the account a name.'; return; }
     var a = acctEditing ? state.accounts.filter(function (x) { return x.id === acctEditing; })[0] : null, isNew = !a;
     if (!a) {
-      var b = MP.parseAmount($('#aBal').value), d = $('#aDate').value;
+      var b = readBal(type, $('#aBal').value), d = $('#aDate').value;
       if (b.state === 'invalid') { $('#aErr').textContent = 'Balance: ' + b.error; return; }
       if (b.state === 'ok' && !MP.parseISO(d)) { $('#aErr').textContent = 'Enter the date of that balance.'; return; }
+      if (b.state === 'ok' && d > todayISO()) { $('#aErr').textContent = 'The balance date can’t be in the future.'; return; }
       state.accounts.push(MP.normAccount({ name: name.slice(0, MP.MAX_NAME), type: type, balances: b.state === 'ok' ? [{ date: d, amount: b.pence / 100 }] : [] }));
-    } else { a.name = name.slice(0, MP.MAX_NAME); a.type = type; }
+    } else { a.name = name.slice(0, MP.MAX_NAME); a.type = type; a.balances = a.balances.filter(function (x, i) { return !acctGone[i]; }); }
     settle('#acctDlg', '#aSave'); save(); renderOutputs(); toast(isNew ? 'Account added.' : 'Account updated.');
   }
   function deleteAcct() {
@@ -1121,27 +1165,32 @@
   }
   function openBal() {
     if (!state.accounts.length) { openAcct(null); return; }
-    setSyms(); $('#bDate').value = todayISO(); $('#bErr').textContent = '';
+    setSyms(); $('#bDate').value = todayISO(); $('#bDate').max = todayISO(); $('#bErr').textContent = ''; $('#bConfirm').checked = false; $('#bList').innerHTML = '';
+    fillBal(); $('#balDlg').showModal();
+  }
+  /* Shows what each account held on the chosen date. Anything already typed is left alone. */
+  function fillBal() {
+    var d = $('#bDate').value, typed = {}; if (!MP.parseISO(d)) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#bList [data-bal]'), function (i) { if (i.value !== i.getAttribute('data-was')) typed[i.getAttribute('data-bal')] = i.value; });
     $('#bList').innerHTML = state.accounts.map(function (a) {
-      var b = MP.balanceAt(a, null);
-      return '<div class="bal-row"><span><b>' + esc(a.name || 'Untitled') + '</b><small>' + esc(typeLabel(a.type)) + (b ? ', last recorded ' + esc(fmt(b.pence)) : '') + '</small></span>' +
-        '<div class="money"><span class="sym">' + esc(SYMBOLS[cur()]) + '</span><input type="text" inputmode="decimal" autocomplete="off" data-bal="' + esc(a.id) + '" value="' + (b ? (b.pence / 100).toFixed(2) : '') + '" aria-label="' + esc((a.name || 'Untitled') + ' balance') + '"></div></div>';
+      var b = MP.balanceAt(a, d), was = b ? (b.pence / 100).toFixed(2) : '', c = a.type === 'current';
+      return '<div class="bal-row"><span><b>' + esc(a.name || 'Untitled') + '</b><small>' + esc(typeLabel(a.type)) + (b ? ', ' + esc(fmt(b.pence)) + (b.date === d ? ' recorded for this date' : ' on ' + esc(fmtDay(b.date, true))) : ', nothing recorded by this date') + '</small></span>' +
+        '<div class="money"><span class="sym">' + esc(SYMBOLS[cur()]) + '</span><input type="text" inputmode="' + (c ? 'text' : 'decimal') + '" autocomplete="off" data-bal="' + esc(a.id) + '" data-was="' + was + '" value="' + esc(a.id in typed ? typed[a.id] : was) + '" aria-label="' + esc((a.name || 'Untitled') + ' balance') + '"></div></div>';
     }).join('');
-    $('#balDlg').showModal();
   }
   function saveBal() {
-    var d = $('#bDate').value; if (!MP.parseISO(d)) { $('#bErr').textContent = 'Enter a valid date.'; return; }
-    var inputs = Array.prototype.slice.call(document.querySelectorAll('#bList [data-bal]')), entries = [];
+    var d = $('#bDate').value, err = $('#bErr'); if (!MP.parseISO(d)) { err.textContent = 'Enter a valid date.'; return; }
+    if (d > todayISO()) { err.textContent = 'The date can’t be in the future.'; return; }
+    var inputs = Array.prototype.slice.call(document.querySelectorAll('#bList [data-bal]')), entries = [], all = $('#bConfirm').checked;
     for (var i = 0; i < inputs.length; i++) {
-      var p = MP.parseAmount(inputs[i].value);
-      if (p.state === 'invalid') { $('#bErr').textContent = inputs[i].getAttribute('aria-label') + ': ' + p.error; inputs[i].focus(); return; }
-      if (p.state === 'ok') entries.push([inputs[i].getAttribute('data-bal'), p.pence / 100]);
+      var id = inputs[i].getAttribute('data-bal'), ac = state.accounts.filter(function (x) { return x.id === id; })[0]; if (!ac) continue;
+      var p = readBal(ac.type, inputs[i].value), was = MP.parseBalance(inputs[i].getAttribute('data-was'));
+      if (p.state === 'invalid') { err.textContent = inputs[i].getAttribute('aria-label') + ': ' + p.error; inputs[i].focus(); return; }
+      if (p.state === 'ok' && (all || was.state !== 'ok' || p.pence !== was.pence)) entries.push([ac, p.pence / 100]);
     }
-    entries.forEach(function (e) {
-      var a = state.accounts.filter(function (x) { return x.id === e[0]; })[0]; if (!a) return;
-      a.balances = a.balances.filter(function (b) { return b.date !== d; }); a.balances.push({ date: d, amount: e[1] });
-    });
-    settle('#balDlg', '#bSave'); save(); renderOutputs(); toast('Balances recorded for ' + fmtDay(d, true) + '.');
+    if (!entries.length) { err.textContent = 'Nothing has changed. Edit a balance, or tick the box to confirm them all.'; return; }
+    entries.forEach(function (e) { e[0].balances = e[0].balances.filter(function (b) { return b.date !== d; }); e[0].balances.push({ date: d, amount: e[1] }); });
+    settle('#balDlg', '#bSave'); save(); renderOutputs(); toast((entries.length === 1 ? '1 balance' : entries.length + ' balances') + ' recorded for ' + fmtDay(d, true) + '.');
   }
 
   /* ---------- batch 5: pay deductions ---------- */
@@ -1220,18 +1269,26 @@
     host.innerHTML = side ? '<div class="chart-side"><div class="chart-plot">' + svg + '</div><div class="chart-legend col">' + opt.legend + '</div></div>' : svg + (opt.legend ? '<div class="chart-legend">' + opt.legend + '</div>' : '');
   }
   function cashCols(cf) {
+    var label = cf.start === null ? 'Running total ' : 'Projected balance ';
     return cf.map(function (b, i) {
       return { label: monthLabel(b.month, i === 0 || b.month.slice(5) === '01'), line: b.cum,
-        segs: [{ v: b.net, fill: b.net >= 0 ? 'em' : 'rose', tip: (i === 0 ? 'Rest of ' : '') + monthLabel(b.month, true) + '|Net ' + fmt(b.net) + '|In ' + fmt(b.inn) + ', out ' + fmt(b.out) + '|Running total ' + fmt(b.cum) }] };
+        segs: [{ v: b.net, fill: b.net >= 0 ? 'em' : 'rose', tip: (i === 0 ? 'Rest of ' : '') + monthLabel(b.month, true) + '|Net ' + fmt(b.net) + '|In ' + fmt(b.inn) + ', out ' + fmt(b.out) + '|' + label + fmt(b.cum) }] };
     });
   }
-  var CF_LEGEND = '<span><i class="lg-bar"></i>Cash flow (money in minus out)</span><span><i></i>Running total from today</span><span class="hint">Add payment dates in your plan for exact timing.</span>';
+  function cfLegend(cf) { return '<span><i class="lg-bar"></i>Cash flow (money in minus out)</span><span><i></i>' + (cf.start === null ? 'Running total from today' : 'Projected current account balance') + '</span><span class="hint">Add payment dates in your plan for exact timing.</span>'; }
+  /* What the money in the current account is heading for before the next main payday. */
+  function lowText() {
+    var l = MP.lowPoint(state, todayISO()); if (!l) return '';
+    return '<span class="' + (l.low < 0 ? 'neg' : '') + '">' + (l.low < 0 ? 'You could go overdrawn: ' : 'Lowest point ') + (l.payday ? 'before payday on ' + esc(fmtDay(l.payday)) : 'in the next 45 days') + (l.low < 0 ? ', reaching ' : ': ') + '<b>' + esc(fmt(l.low)) + '</b> on ' + esc(fmtDay(l.date)) + '.</span>' +
+      ' Starts from the ' + esc(fmt(l.start)) + ' current account balance you recorded on ' + esc(fmtDay(l.asOf, l.ageDays > 330)) + (l.ageDays > 7 ? ', which is ' + l.ageDays + ' days old. Update it for a reliable figure.' : '.');
+  }
   function renderProjection() {
     var host = $('#proj'), cap = $('#projCap'), t = totalsNow(state);
     if (!(t.inc > 0 || t.out > 0)) { cap.textContent = 'Money in and out over the coming year.'; host.innerHTML = '<p class="empty-msg">Add your income and outgoings to see your cash flow.</p>'; return; }
     var cf = MP.cashflow(state, todayISO(), 12), last = cf[cf.length - 1], low = cf.reduce(function (a, b) { return b.net < a.net ? b : a; }, cf[0]);
-    columnChart(host, 'ov', cashCols(cf), { h: 272, label: 'Forecast cash flow for the next 12 months', legend: CF_LEGEND });
-    cap.innerHTML = '<b>' + esc(fmt(last.cum)) + '</b> forecast by ' + esc(monthLabel(last.month, true)) + (low.net < 0 ? '. Tightest month: ' + esc(monthLabel(low.month, true)) + ', with ' + esc(fmt(-low.net)) + ' more going out than coming in.' : '.');
+    columnChart(host, 'ov', cashCols(cf), { h: 272, label: 'Forecast cash flow for the next 12 months', legend: cfLegend(cf) });
+    if (cf.start !== null) { cap.innerHTML = lowText(); return; }
+    cap.innerHTML = '<b>' + esc(fmt(last.cum)) + '</b> forecast by ' + esc(monthLabel(last.month, true)) + (low.net < 0 ? '. Tightest month: ' + esc(monthLabel(low.month, true)) + ', with ' + esc(fmt(-low.net)) + ' more going out than coming in.' : '.') + ' Record a current account balance in Net worth to see your lowest point before payday.';
   }
   function renderHistory() {
     var h = state.history.slice().sort(function (a, b) { return a.month < b.month ? -1 : 1; }), host = $('#histChart');
@@ -1266,14 +1323,14 @@
     var host = $('#cfChart'), t = totalsNow(state);
     if (!(t.inc > 0 || t.out > 0)) { host.innerHTML = '<p class="empty-msg">Add your income and outgoings to see your cash flow.</p>'; $('#cfNote').innerHTML = ''; return; }
     var cf = MP.cashflow(state, todayISO(), 12);
-    columnChart(host, 'cf', cashCols(cf), { h: 260, label: 'Forecast cash flow by month', legend: CF_LEGEND });
+    columnChart(host, 'cf', cashCols(cf), { h: 260, label: 'Forecast cash flow by month', legend: cfLegend(cf) });
     var dated = []; cf.forEach(function (b) { b.dated.forEach(function (d) { if (d.kind !== 'income') dated.push(d); }); });
     dated.sort(function (a, b) { return b.pence - a.pence; });
     var neg = cf.filter(function (b) { return b.net < 0; });
-    var notes = [];
+    var notes = [], low = lowText(); if (low) notes.push('<div><b>Before payday</b>' + low + '</div>');
     notes.push('<div><b>Largest dated payments</b>' + (dated.length ? dated.slice(0, 3).map(function (d) { return esc(d.name || 'Untitled') + ', ' + esc(fmt(d.pence)) + ' on ' + esc(fmtDay(d.date)); }).join('<br>') : 'None yet. Add payment dates to yearly and quarterly bills to see when they land.') + '</div>');
     notes.push('<div><b>Months that go negative</b>' + (neg.length ? neg.map(function (b) { return esc(monthLabel(b.month, true)) + ' (' + esc(fmt(b.net)) + ')'; }).join(', ') : 'None. Every month brings in more than goes out.') + '</div>');
-    notes.push('<div><b>Over the year</b>About ' + esc(fmt(cf[cf.length - 1].cum)) + ' left over by the end of ' + esc(monthLabel(cf[cf.length - 1].month, true)) + ', starting from the rest of this month.</div>');
+    notes.push('<div><b>Over the year</b>About ' + esc(fmt(cf[cf.length - 1].cum - (cf.start || 0))) + ' left over by the end of ' + esc(monthLabel(cf[cf.length - 1].month, true)) + ', starting from the rest of this month.</div>');
     $('#cfNote').innerHTML = '<div class="cf-note">' + notes.join('') + '</div>';
   }
   var wi = { pct: 0, off: {} };
@@ -1479,15 +1536,18 @@
   function isaHTML(full) {
     var r = MP.isaStatus(state, todayISO());
     if (!r.any) return '<p class="empty-msg">Open the options on a savings item in Plan and choose which ISA it counts towards, then add what you’ve already paid in this tax year.</p>' +
-      (full ? '<button class="btn" type="button" data-isa-set>Set allowances</button>' : '');
+      (full ? '<button class="btn" type="button" data-isa-set>Update ISA figures</button>' : '');
     var scale = Math.max(r.limit, r.total) || 1, w = function (v) { return (v / scale * 100).toFixed(2) + '%'; };
     var bar = '<div class="isa-bar" role="img" aria-label="' + esc('Used ' + fmt(r.total) + ' of ' + fmt(r.limit)) + '"><i style="width:' + w(r.paidTotal) + ';background:var(--g-emerald)"></i><i style="width:' + w(r.plannedTotal) + ';background:var(--g-gold-soft)"></i>' +
       (r.total > r.limit ? '<span class="lim" style="left:' + w(r.limit) + '"></span>' : '') + '</div>' +
       '<div class="isa-key"><span><i style="background:var(--g-emerald)"></i>Paid in ' + esc(fmt(r.paidTotal)) + '</span><span><i style="background:var(--g-gold-soft)"></i>Planned ' + esc(fmt(r.plannedTotal)) + '</span></div>';
-    var head = '<div class="isa-top"><div class="big-fig' + (r.over ? ' neg' : ' gold') + '">' + moneyHTML(r.total) + '<small>of ' + esc(fmt(r.limit)) + '</small></div>' + (full ? '<button class="btn" type="button" data-isa-set>Set allowances</button>' : '') + '</div>';
+    var head = '<div class="isa-top"><div class="big-fig' + (r.over ? ' neg' : ' gold') + '">' + moneyHTML(r.total) + '<small>of ' + esc(fmt(r.limit)) + '</small></div>' + (full ? '<button class="btn" type="button" data-isa-set>Update ISA figures</button>' : '') + '</div>';
     if (!full) return head + bar + (r.over ? '<p class="warn-line">Your plan is <b>' + esc(fmt(r.total - r.limit)) + '</b> over this year’s allowance.</p>' : '<p class="isa-rem"><b>' + esc(fmt(r.remaining)) + '</b> remaining</p>');
     var note = r.over ? '<p class="warn-line">Your plan puts <b>' + esc(fmt(r.total - r.limit)) + '</b> over this year’s allowance. Reduce a payment or move it to a date after 5 April.</p>'
       : '<p class="run-note"><b>' + esc(fmt(r.remaining)) + '</b> would be left unused by ' + esc(fmtDay(r.end, true)) + '. Unused allowance doesn’t carry over. ' + r.daysLeft + ' days left in ' + esc(r.label) + '.</p>';
+    if (r.asOf) note += '<p class="run-note">Paid in is what you confirmed on ' + esc(fmtDay(r.asOf, true)) + (r.sinceTotal ? ', plus <b>' + esc(fmt(r.sinceTotal)) + '</b> of planned payments since.' : '.') + '</p>';
+    else if (r.sinceTotal) note += '<p class="run-note">Paid in assumes the dated payments in your plan have gone out since 6 April. Update your ISA figures to confirm the real amount.</p>';
+    if (r.startYear === 2026) note += '<p class="run-note">From 6 April 2027 you can pay £12,000 a year into cash ISAs if you’re under 65. That limit is applied here automatically, and you can change it then.</p>';
     var facts = '<dl class="facts">' + MP.ISA_KEYS.map(function (k) {
       var x = r.rows[k]; if (!x.total) return '';
       return '<div><dt>' + esc(MP.ISA_LABEL[k]) + '</dt><dd>' + esc(fmt(x.paid)) + ' paid + ' + esc(fmt(x.planned)) + ' planned = ' + esc(fmt(x.total)) + '</dd></div>';
@@ -1497,6 +1557,13 @@
       (r.cashLimit !== null ? '<div><dt>Cash ISA limit</dt><dd class="' + (r.cashOver ? 'neg' : '') + '">' + esc(fmt(r.rows.cash.total)) + ' of ' + esc(fmt(r.cashLimit)) + (r.cashOver ? ', over the limit' : '') + '</dd></div>' : '') + '</dl>' +
       '<p class="dlg-hint">Payments with a date land on their real dates. Others are spread evenly. These are your plan’s amounts, not figures from your accounts.</p>';
     return head + bar + note + facts;
+  }
+  /* Before a payment that counts towards an ISA is removed, bank what it has already paid so the total doesn't drop. */
+  function settleIsa(item) {
+    if (!item.isa) return;
+    var r = MP.isaStatus(state, todayISO()); if (!r || !r.sinceTotal) return;
+    var p = { asOf: todayISO() }; MP.ISA_KEYS.forEach(function (k) { p[k] = r.rows[k].paid ? r.rows[k].paid / 100 : ''; });
+    state.isa.paid[String(r.startYear)] = p;
   }
   function renderOvCards() {
     $('#ovRunway').innerHTML = runwayHTML(false); $('#ovIsa').innerHTML = isaHTML(false);
@@ -1508,7 +1575,8 @@
   }
   function renderNwRunway() { $('#nwRunway').innerHTML = runwayHTML(true); }
   function openIsa() {
-    var r = MP.isaStatus(state, todayISO()), isa = state.isa, paid = isa.paid[String(r.startYear)] || {}; setSyms();
+    var r = MP.isaStatus(state, todayISO()), isa = MP.isaLimits(state.isa, r.startYear), entry = state.isa.paid[String(r.startYear)], paid = {}; setSyms();
+    MP.ISA_KEYS.forEach(function (k) { paid[k] = r.rows[k].paid || (entry && entry[k] !== '') ? r.rows[k].paid / 100 : ''; });
     $('#isaYear').textContent = r.label;
     $('#iLimit').value = String(isa.limit); $('#iLisa').value = String(isa.lisaLimit); $('#iCash').value = isa.cashLimit === '' ? '' : String(isa.cashLimit);
     $('#iPaidCash').value = paid.cash === undefined || paid.cash === '' ? '' : String(paid.cash); $('#iPaidSs').value = paid.ss === undefined || paid.ss === '' ? '' : String(paid.ss); $('#iPaidLisa').value = paid.lisa === undefined || paid.lisa === '' ? '' : String(paid.lisa);
@@ -1523,9 +1591,10 @@
       v[fields[i][0]] = p.state === 'ok' ? p.pence / 100 : '';
     }
     var year = String(MP.isaStatus(state, todayISO()).startYear), paid = Object.assign({}, state.isa.paid);
-    paid[year] = { cash: v['#iPaidCash'], ss: v['#iPaidSs'], lisa: v['#iPaidLisa'] };
-    state.isa = MP.normIsa(Object.assign({}, state.isa, { limit: v['#iLimit'], lisaLimit: v['#iLisa'], cashLimit: v['#iCash'], paid: paid }));
-    settle('#isaDlg', '#iSave'); save(); renderOutputs(); toast('Allowances saved.');
+    if (paid[year] || ['#iPaidCash', '#iPaidSs', '#iPaidLisa'].some(function (k) { return v[k] !== ''; })) paid[year] = { cash: v['#iPaidCash'], ss: v['#iPaidSs'], lisa: v['#iPaidLisa'], asOf: todayISO() };
+    var limits = Object.assign({}, state.isa.limits); limits[year] = { limit: v['#iLimit'], lisaLimit: v['#iLisa'], cashLimit: v['#iCash'] };
+    state.isa = MP.normIsa(Object.assign({}, state.isa, { limits: limits, paid: paid }));
+    settle('#isaDlg', '#iSave'); save(); renderOutputs(); toast('ISA figures saved.');
   }
 
   /* ---------- views ---------- */
@@ -1569,7 +1638,8 @@
     var amt = p.state === 'ok' ? fmt(p.pence) : (p.state === 'invalid' ? String(item.amount) : 'No amount');
     var nd = MP.nextDue(item, todayISO());
     var sub = l.issue ? 'Needs fixing, not counted' : amt + ', ' + (FREQ[item.freq] ? FREQ[item.freq].label.toLowerCase() : item.freq) + (kind === 'expenses' ? ', ' + MP.groupOf(item) : kind === 'deductions' ? ', ' + item.cat : kind === 'income' && item.basis === 'gross' ? ', before deductions' : '') + (nd ? ', next ' + fmtDay(nd) : '') + (MP.parseISO(item.end) ? ', ends ' + fmtDay(item.end, true) : '') + (item.isa && MP.ISA_LABEL[item.isa] ? ', ' + MP.ISA_LABEL[item.isa] : '');
-    if (!MP.live(item, todayISO())) { sub = 'Ended ' + fmtDay(item.end, true) + ', not counted'; b.classList.add('is-ended'); }
+    if (MP.phase(item, todayISO()) === 'future') { sub = amt + ', starts ' + fmtDay(item.start, true) + ', not counted yet'; b.classList.add('is-ended'); }
+    else if (!MP.live(item, todayISO())) { sub = 'Ended ' + fmtDay(item.end, true) + ', not counted'; b.classList.add('is-ended'); }
     b.innerHTML = '<span class="crow-main"><span class="crow-name">' + esc(item.name || 'Untitled') + '</span><span class="crow-sub">' + esc(sub) + '</span></span>' +
       '<span class="crow-v">' + (l.counted && MP.live(item, todayISO()) ? esc(fmt(l.monthly)) + '<small>a month</small>' : '') + '</span>';
     b.setAttribute('aria-label', 'Edit ' + (item.name || 'untitled ' + NOUN[kind]) + (l.counted ? ', ' + fmt(l.monthly) + ' a month' : ''));
@@ -1589,6 +1659,7 @@
     $('#edName').value = item.name || ''; $('#edAmt').value = item.amount === '' ? '' : String(item.amount); $('#edSym').textContent = SYMBOLS[cur()];
     fillSelect($('#edFreq'), Object.keys(FREQ).map(function (k) { return [k, FREQ[k].label]; }), item.freq, 'Unrecognised (not counted)');
     $('#edDue').value = MP.parseISO(item.due) ? item.due : '';
+    $('#edStart').value = MP.parseISO(item.start) ? item.start : '';
     $('#edEnd').value = MP.parseISO(item.end) ? item.end : '';
     $('#edIsaWrap').hidden = !(kind === 'expenses' && item.cat === 'Savings');
     fillSelect($('#edIsa'), [['', 'Not an ISA']].concat(MP.ISA_KEYS.map(function (k) { return [k, MP.ISA_LABEL[k]]; })), item.isa || '', item.isa);
@@ -1605,7 +1676,7 @@
     $('#edErr').hidden = !l.issue; $('#edErr').textContent = l.issue ? l.issue + ' Not counted until fixed.' : '';
     $('#edAmt').classList.toggle('invalid', bad); $('#edAmt').setAttribute('aria-invalid', bad ? 'true' : 'false');
     var nd = MP.nextDue(it, todayISO());
-    $('#edMon').textContent = (l.counted ? fmt(l.monthly) + ' a month on average, ' + fmt(l.annual) + ' a year.' : '') + (nd ? ' Next payment ' + fmtDay(nd, true) + '.' : '') + (MP.parseISO(it.end) ? (MP.live(it, todayISO()) ? ' Counted until ' : ' Ended on ') + fmtDay(it.end, true) + '.' : '');
+    $('#edMon').textContent = (l.counted ? fmt(l.monthly) + ' a month on average, ' + fmt(l.annual) + ' a year.' : '') + (nd ? ' Next payment ' + fmtDay(nd, true) + '.' : '') + (MP.phase(it, todayISO()) === 'future' ? ' Not counted until ' + fmtDay(it.start, true) + '.' : '') + (MP.parseISO(it.end) ? (MP.phase(it, todayISO()) !== 'ended' ? ' Counted until ' : ' Ended on ') + fmtDay(it.end, true) + '.' : '');
   }
   function closeEditor() {
     if (!editing) return;
@@ -1660,11 +1731,16 @@
     on('#importJson', 'click', function () { $('#fileInput').value = ''; $('#fileInput').click(); });
     on('#openRecovery', 'click', openSnapshots); on('#setSyncBtn', 'click', openSyncDlg);
     on('#loadSample', 'click', function () {
-      confirmBox({ title: 'Load the sample data?', body: 'Your numbers will be replaced with made-up figures, including balances, goals and past months. A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Load sample data', danger: true })
-        .then(function (yes) { if (!yes) return; var s = sampleState(); s.currency = cur(); replaceState(s, 'Before loading sample data', 'Sample data loaded.'); });
+      confirmBox({ title: 'Load the sample data?', body: 'Your numbers will be replaced with made-up figures, including balances, goals and past months. A copy is kept under Earlier versions, and you can go back to it at any time.' + (syncOn() ? ' Sync pauses while the sample is showing.' : ''), ok: 'Load sample data', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          var s = sampleState(), own = !state.sample && !MP.isPristine(state), back = state.returnTo; s.currency = cur();
+          if (!replaceState(s, 'Before loading sample data', 'Sample data loaded.')) return;
+          state.returnTo = own ? (loadSnaps()[0] || {}).id || '' : back || ''; writeData(); renderBanners();
+        });
     });
     on('#clearAll', 'click', function () {
-      confirmBox({ title: 'Clear everything?', body: 'All your income, bills and subscriptions will be removed. A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Clear everything', danger: true })
+      confirmBox({ title: 'Clear everything?', body: 'This removes your income, pay deductions, bills, subscriptions, accounts and balances, goals, targets, ISA figures and monthly history.' + (syncOn() ? ' Sync is on, so your other devices will be cleared too, although past months may stay in the synced history.' : '') + ' A copy is kept under Earlier versions, and you can undo straight afterwards.', ok: 'Clear everything', danger: true })
         .then(function (yes) { if (yes) { clearAll(); go('plan'); } });
     });
     on('#fileInput', 'change', function (e) { if (e.target.files[0]) handleImport(e.target.files[0]); });
@@ -1683,11 +1759,17 @@
     on('#readOnlyAction', 'click', function () { var k = lsJSON(K.unreadable); openRecovery(k ? k.raw : '', 'current'); });
     on('#legacyReview', 'click', reviewLegacy);
     on('#bannerClear', 'click', function () { clearAll(); go('plan'); });
-    on('#bannerKeep', 'click', function () {
-      var had = state.history.length; state.history = state.history.filter(function (h) { return !h.sample; });
-      state.sample = false; save(); renderAll();
-      if (had !== state.history.length) toast('Kept. The sample’s made-up past months were removed, so your history will only ever hold real months.');
+    on('#bannerReturn', 'click', function () {
+      var s = snapById(state.returnTo); if (!s) { renderBanners(); return; }
+      replaceState(s.state, 'Sample figures you had changed', 'Your own numbers are back.');
     });
+    on('#bannerKeep', 'click', function () {
+      (syncOn() ? confirmBox({ title: 'Keep these as your numbers?', body: 'Sync is on, so these figures will replace your synced numbers on every device.', ok: 'Keep these', danger: true }) : Promise.resolve(true)).then(function (yes) { if (yes) keep(); });
+    });
+    function keep() {
+      var removed = keepSample(); save(); renderAll();
+      if (removed) toast('Kept. The sample’s made-up past months were removed, so your history will only ever hold real months.');
+    }
     on('#jumpEntry', 'click', function () { go('plan'); });
     on('#currency', 'change', function (e) { state.currency = e.target.value; save(); renderAll(); });
     on('#themeDark', 'click', function () { setTheme('dark'); });
@@ -1704,7 +1786,7 @@
     $('#sySyncNow').addEventListener('click', function () {
       if (!currentPass()) { closeIf('#syncDlg'); openPassDlg(); return; }
       syMsg('Syncing…');
-      var p = engine.run(true).then(function () { var e = engine.lastError(); if (e) syMsg(e.message, 'bad'); else syMsg('All synced.', 'ok'); });
+      var p = engine.run(true).then(function () { var e = engine.lastError(); if (e) syMsg(e.message, 'bad'); else if (state.sample) syMsg('Sync is paused while sample figures are showing.', ''); else syMsg('All synced.', 'ok'); });
       withProgress($('#sySyncNow'), p, function () { return !engine.lastError(); });
     });
     $('#syPassToggle').addEventListener('click', function () {
@@ -1735,7 +1817,7 @@
       var k = editing.kind, it = editing.item, list = state[k], idx = list.indexOf(it);
       editing = null; $('#editDlg').close();
       if (idx < 0) return;
-      list.splice(idx, 1); renderList(k); changed();
+      settleIsa(it); list.splice(idx, 1); renderList(k); changed();
       toast('Removed ' + (it.name ? '“' + it.name + '”' : 'the entry') + '.', function () { state[k].splice(Math.min(idx, state[k].length), 0, it); renderList(k); changed(); });
     });
     on('#addGoal', 'click', function () { openGoal(null); });
@@ -1743,8 +1825,10 @@
     on('#gSavedFrom', 'change', syncGoalFields); on('#gMonthlyFrom', 'change', syncGoalFields);
     on('#gSave', 'click', saveGoal); on('#gCancel', 'click', function () { $('#goalDlg').close(); }); on('#gDelete', 'click', deleteGoal);
     on('#addAcct', 'click', function () { openAcct(null); }); on('#updBal', 'click', openBal);
+    on('#bDate', 'change', fillBal); on('#aType', 'change', balKeys); on('#gSaved', 'input', function () { $('#gSavedDate').value = todayISO(); });
     on('#aSave', 'click', saveAcct); on('#aCancel', 'click', function () { $('#acctDlg').close(); }); on('#aDelete', 'click', deleteAcct);
     on('#bSave', 'click', saveBal); on('#bCancel', 'click', function () { $('#balDlg').close(); });
+    on('#edStart', 'change', function () { if (editing) { editing.item.start = MP.parseISO(this.value) ? this.value : ''; updateEditor(); changed(); } });
     on('#edEnd', 'change', function () { if (editing) { editing.item.end = MP.parseISO(this.value) ? this.value : ''; updateEditor(); changed(); } });
     on('#edIsa', 'change', function () { if (editing) { if (this.value) editing.item.isa = this.value; else delete editing.item.isa; changed(); } });
     on('#edDue', 'change', function () { if (editing) { editing.item.due = MP.parseISO(this.value) ? this.value : ''; updateEditor(); changed(); } });
@@ -1753,7 +1837,13 @@
       var g = t.closest('[data-goal-edit]'); if (g && !g.disabled) openGoal(g.getAttribute('data-goal-edit'));
       var a = t.closest('[data-acct]'); if (a && !a.disabled) openAcct(a.getAttribute('data-acct'));
       var bd = t.closest('[data-bal-del]');
-      if (bd) { var ac = state.accounts.filter(function (x) { return x.id === acctEditing; })[0]; if (ac) { ac.balances.splice(+bd.getAttribute('data-bal-del'), 1); save(); renderAcctHistory(ac); renderOutputs(); } }
+      if (bd) {
+        var ac = state.accounts.filter(function (x) { return x.id === acctEditing; })[0], bi = bd.getAttribute('data-bal-del');
+        if (ac) {
+          if (acctGone[bi]) delete acctGone[bi]; else acctGone[bi] = 1;
+          renderAcctHistory(ac); var again = $('#aHistList [data-bal-del="' + bi + '"]'); if (again) again.focus();
+        }
+      }
     });
     on('#dedMoveBtn', 'click', openMove);
     on('#setTargets', 'click', openTargets); on('#tSaveBtn', 'click', saveTargets); on('#tCancel', 'click', function () { $('#tgtDlg').close(); });
